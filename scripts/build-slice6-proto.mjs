@@ -196,7 +196,8 @@ const BACKING = Object.fromEntries(INVOICES.map(i => {
 }));
 
 // ---------- runs (InvoiceRun, TSD §3.3.6) ----------
-const cl = (clientId, clientName, outcome, periodEnd, extra) => Object.assign({ clientId, clientName, outcome, periodEnd, clientInvoiceIds: [], noteId: null, excludedWeeks: 0, error: null, startedAt: null, completedAt: null }, extra || {});
+// InvoiceRunClient.noteIds: one note per grouping node (TSD §3.3.6 at 13b3f7b; R3-B-4)
+const cl = (clientId, clientName, outcome, periodEnd, extra) => Object.assign({ clientId, clientName, outcome, periodEnd, clientInvoiceIds: [], noteIds: [], excludedWeeks: 0, error: null, startedAt: null, completedAt: null }, extra || {});
 const sbr = (agencyId, agencyName, outcome, extra) => Object.assign({ agencyId, agencyName, outcome, agencySelfBillId: null, excludedWeeks: 0, error: null }, extra || {});
 function run(id, day, o) {
   const at = t => day + 'T' + t;
@@ -206,15 +207,15 @@ function run(id, day, o) {
     startedAt: at(o.start || '14:00:01'), completedAt: at(o.end || '14:00:44'), outcome: o.clients.some(c => c.outcome === 'failed') ? 'completed_with_failures' : 'completed',
     counts: { clients: o.clients.length, issued: n('issued'), nothingDue: n('nothing_due'), nothingBillable: n('nothing_billable'), skipped: n('skipped_not_active'), failed: n('failed'),
       excludedWeeks: sum(o.clients, c => c.excludedWeeks), selfBillsIssued: o.selfBills.filter(s => s.outcome === 'issued').length, selfBillsHeld: o.selfBills.filter(s => s.outcome === 'held_agreement').length,
-      notes: o.clients.filter(c => c.noteId).length },
+      notes: sum(o.clients, c => c.noteIds.length) },
     deadlineAt: addDays(day, 0) + 'T' + (o.deadline || '15:00:01'), overdueNotifiedAt: null, clients: o.clients, selfBills: o.selfBills };
 }
 const AG = () => [sbr('techforce', 'TechForce Recruitment', 'nothing_due'), sbr('nexus', 'Nexus Talent', 'nothing_due'), sbr('calder', 'Calder Recruitment', 'nothing_due')];
 const RUNS = [
   run('run-1009', '2026-10-09', { trigger: 'manual', by: 'Sarah Mitchell', scope: 'acme', periodEnd: '2026-10-04', start: '11:05:02', end: '11:05:49', deadline: '12:05:02',
-    clients: [cl('acme', 'Acme Logistics', 'nothing_due', '2026-10-04', { noteId: 'cn-4' })],
+    clients: [cl('acme', 'Acme Logistics', 'nothing_due', '2026-10-04', { noteIds: ['cn-4'] })],
     selfBills: [sbr('techforce', 'TechForce Recruitment', 'issued', { agencySelfBillId: 'sb-7' }), sbr('nexus', 'Nexus Talent', 'nothing_due'), sbr('calder', 'Calder Recruitment', 'nothing_due')] }),
-  run('run-1007', '2026-10-07', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-10-04', { clientInvoiceIds: ['inv-41'], excludedWeeks: 3, noteId: 'cn-3' }), cl('northgate', 'Northgate Foods', 'nothing_billable', '2026-10-04'), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
+  run('run-1007', '2026-10-07', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-10-04', { clientInvoiceIds: ['inv-41'], excludedWeeks: 3, noteIds: ['cn-3'] }), cl('northgate', 'Northgate Foods', 'nothing_billable', '2026-10-04'), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
     selfBills: [sbr('techforce', 'TechForce Recruitment', 'held_agreement', { error: 'The self-billing agreement ended on 6 Oct 2026; no signed agreement on file for the run date.' }), sbr('nexus', 'Nexus Talent', 'nothing_due'), sbr('calder', 'Calder Recruitment', 'nothing_due')] }),
   run('run-0930', '2026-09-30', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-09-27', { clientInvoiceIds: ['inv-40'], excludedWeeks: 1 }), cl('northgate', 'Northgate Foods', 'failed', '2026-09-27', { error: 'INVOICE_RUN_CLIENT_FAILED — the database statement timed out after 30 s; Northgate’s work was rolled back and the next run picks it up.' }), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
     selfBills: AG() }),
