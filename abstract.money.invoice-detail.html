@@ -44,7 +44,7 @@
         }
     </script>
 </head>
-<body class="font-inter bg-slate-100 overflow-hidden text-slate-600" data-s6-page data-s1-states="default loading error denied notfound rendering notready send markpaid dispute disputed validation conflict nopo prior large credited">
+<body class="font-inter bg-slate-100 overflow-hidden text-slate-600" data-s6-page data-s1-states="default loading error denied notfound rendering notready send markpaid dispute disputed validation conflict nopo prior large credited nobreakdown">
 
 <div id="app-root" class="flex w-full" style="height: 100vh;">
 
@@ -280,7 +280,7 @@
                 <p id="p-on-err" class="text-xs text-red-600 mt-1.5" style="display:none" role="alert"></p><p id="p-on-hint" class="text-xs text-slate-500 mt-1.5">The day the money arrived; today or earlier.</p></div>
             <div><label for="p-ref" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment reference</label>
                 <input id="p-ref" type="text" maxlength="60" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600/20" placeholder="e.g. BACS ACME 1310" aria-describedby="p-ref-err p-ref-hint">
-                <p id="p-ref-err" class="text-xs text-red-600 mt-1.5" style="display:none" role="alert"></p><p id="p-ref-hint" class="text-xs text-slate-500 mt-1.5">Optional, up to 100 characters, as it appears on the bank statement.</p></div>
+                <p id="p-ref-err" class="text-xs text-red-600 mt-1.5" style="display:none" role="alert"></p><p id="p-ref-hint" class="text-xs text-slate-500 mt-1.5">Optional, up to 60 characters, as it appears on the bank statement.</p></div>
         </div>
         <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
             <button type="button" onclick="S1.closeModal('m-paid')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button>
@@ -443,7 +443,12 @@ function bigInvoice(base) {
   });
   var b = JSON.parse(JSON.stringify(base)); b.sections = secs; b.priorPeriods = []; b.netTotal = secs.reduce(function (t, s) { return t + s.netTotal; }, 0); b.vatTotal = Math.round(b.netTotal * 0.2); b.grossTotal = b.netTotal + b.vatTotal; b.lineCount = 64; b.priorPeriodLineCount = 0; return b;
 }
-function creditedInvoice(base) { var b = JSON.parse(JSON.stringify(base)); b.status = 'Credited'; b.overdue = false; b.creditedAt = '2026-10-09T11:05:40'; b.notes = [{ id: 'cn-9', noteNumber: 'ACM-CN-00009', kind: 'credit', netTotal: -b.netTotal, status: 'Sent' }]; return b; }
+// fully credited: ACM-CN-00003 stays; the rest of the net is credited on ACM-CN-00005, the credit/debit counter's next number
+function creditedInvoice(base) {
+  var b = JSON.parse(JSON.stringify(base)); b.status = 'Credited'; b.overdue = false; b.creditedAt = '2026-10-14T14:00:40';
+  var left = -b.netTotal - (b.notes || []).reduce(function (t, n) { return t + n.netTotal; }, 0), v = -Math.round(-left * 0.2);
+  b.notes = (b.notes || []).concat([{ id: 'cn-5', noteNumber: 'ACM-CN-00005', kind: 'credit', issueDate: '2026-10-14', netTotal: left, grossTotal: left + v, status: 'Sent' }]); return b;
+}
 
 function current() {
   if (['nopo', 'dispute', 'credited', 'validation'].indexOf(state) >= 0) ID = 'inv-39'; else if (state === 'disputed' || state === 'markpaid') ID = 'inv-40'; else if (['prior', 'send', 'notready', 'rendering', 'large'].indexOf(state) >= 0) ID = 'inv-41'; else ID = Q.get('id') || 'inv-41';
@@ -456,8 +461,9 @@ function current() {
 
 function actions(i) {
   var h = '', w = '';
-  h += ui.doc({ state: i.documentState, label: 'Download PDF', file: i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id });
-  h += '<a href="abstract.money.backing-report.html?id=' + esc(i.id) + '" class="' + C.sec + '"><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Backing report</a>';
+  h += ui.doc({ state: i.documentState, label: 'Download PDF', file: 'invoice-' + i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id });
+  // the backing report needs backing_report:view and rate_card:view_full_breakdown (TSD §3.1.3): without them, no link (6.5 TV-5)
+  if (state !== 'nobreakdown') h += '<a href="abstract.money.backing-report.html?id=' + esc(i.id) + '" class="' + C.sec + '"><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Backing report</a>';
   if (i.status === 'Generated') {
     var ready = i.documentState === 'ready';
     h += '<span class="inline-flex flex-col items-end gap-1"><button type="button" id="btn-send" class="' + C.pri + '" style="' + GRAD + '"' + (ready ? '' : ' disabled aria-describedby="send-why"') + '><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send</button>' + (ready ? '' : '<span id="send-why" class="text-xs text-slate-500">' + S6.why.sendNotReady + '</span>') + '</span>';
@@ -496,6 +502,8 @@ function draw() {
   // banners
   if (notice) h += notice;
   if (state === 'conflict') h += banner('red', 'fa-rotate', '<p class="font-semibold">This invoice changed since you opened it.</p><p class="mt-0.5">Someone sent it while you were reading. Reload to see the latest; nothing was saved. <button type="button" onclick="location.href=location.pathname+\'?id=' + esc(i.id) + '\'" class="font-semibold underline">Reload</button></p>');
+  if (state === 'prior') h += banner('blue', 'fa-clock-rotate-left', '<p class="font-semibold">' + i.priorPeriodLineCount + ' prior-period line' + (i.priorPeriodLineCount === 1 ? '' : 's') + ' on this invoice</p><p class="mt-0.5">Weeks approved after their own period’s invoice are billed on the next one, in a section of their own; each line names the week worked. <a href="#prior-periods" class="font-semibold underline">Go to the prior periods</a></p>');
+  if (state === 'nobreakdown') h += banner('slate', 'fa-lock', '<p class="font-semibold">Without the full rate breakdown</p><p class="mt-0.5">The backing report and its match need the backing report and full rate breakdown permissions, so this page offers neither. The invoice itself is as the client receives it.</p>');
   if (state === 'notready') h += banner('amber', 'fa-hourglass-half', '<p class="font-semibold">Send refused: the PDF is not ready.</p><p class="mt-0.5">' + S6.why.sendNotReady + ' It usually takes under a minute; the page updates when it is ready.</p>');
   if (i.warnings && i.warnings.indexOf('po_reference_missing') >= 0) h += banner('amber', 'fa-triangle-exclamation', '<p class="font-semibold">PO reference missing</p><p class="mt-0.5">' + esc(i.clientName) + ' requires a purchase order reference on its invoices and none was set when this invoice was issued. It was issued anyway; only Abstract sees this warning. <a href="abstract.organisations.organisation-profile.html?org=acme" class="font-semibold underline">Set the PO reference</a></p>');
   if (i.status === 'Disputed' && i.dispute) h += banner('red', 'fa-triangle-exclamation', '<p class="font-semibold">Disputed by ' + esc(i.dispute.byName) + (i.dispute.party === 'client' ? ' (' + esc(i.clientName) + ')' : ' (Abstract)') + ' on ' + S6.dateTime(i.dispute.at) + '</p><p class="mt-0.5">“' + esc(i.dispute.reason) + '”</p><p class="mt-1 text-xs">The whole invoice is disputed. Mark it paid once settled, or correct the weeks concerned: an adjustment rides the next run as a credit or debit note.</p>');
@@ -527,18 +535,18 @@ function draw() {
   });
   if (!i.sections.length) both += '<section class="' + C.card + '">' + ui.block({ title: 'No lines on this invoice', body: 'Every week of the period was excluded, so the invoice carries its exclusions only, at a total of ' + S6.money(0) + '.' }) + '</section>';
   i.priorPeriods.forEach(function (s, k) {
-    both += '<section class="' + C.card + '">' + lightHead('fa-clock-rotate-left', 'bg-amber-50 text-amber-600', 'Prior periods · ' + esc(s.orgNodeName), 'Weeks approved after their own period’s invoice, billed here · cost centre ' + esc(s.costCentreReference || '—'), '<span class="text-sm font-bold text-blue-800 s6-num">' + S6.money(s.netTotal) + '</span>') + linesTable(s, true, 'p' + k) + '</section>';
+    both += '<section class="' + C.card + (state === 'prior' ? ' ring-2 ring-amber-300' : '') + '"' + (k ? '' : ' id="prior-periods" tabindex="-1"') + '>' + lightHead('fa-clock-rotate-left', 'bg-amber-50 text-amber-600', 'Prior periods · ' + esc(s.orgNodeName), 'Weeks approved after their own period’s invoice, billed here · cost centre ' + esc(s.costCentreReference || '—'), '<span class="text-sm font-bold text-blue-800 s6-num">' + S6.money(s.netTotal) + '</span>') + linesTable(s, true, 'p' + k) + '</section>';
   });
   // totals
   both += '<section class="' + C.card + '"><div class="px-5 py-4 flex flex-col gap-2 text-sm"><div class="flex justify-between"><span class="text-slate-500">Net</span><span class="font-semibold s6-num">' + S6.money(i.netTotal) + '</span></div><div class="flex justify-between"><span class="text-slate-500">VAT · ' + esc(S6.VAT[i.vatTreatment]) + ', ' + esc(i.vatRate) + ' % on the net total</span><span class="font-semibold s6-num">' + S6.money(i.vatTotal) + '</span></div><div class="flex justify-between border-t border-slate-200 pt-2"><span class="font-bold text-slate-900">Gross</span><span class="font-bold text-slate-900 text-base s6-num">' + S6.money(i.grossTotal) + '</span></div></div></section>';
   // exclusions
-  both += '<section class="' + C.card + '" aria-labelledby="ex-t">' + lightHead('fa-user-clock', 'bg-orange-50 text-orange-500', '<span id="ex-t">Excluded from this invoice</span>', i.exclusions.length ? 'Weeks not billed: each carries its note on the invoice; the reason is Abstract’s alone' : 'Every week of the period was billed') +
+  both += '<section class="' + C.card + '" aria-labelledby="ex-t">' + lightHead('fa-user-clock', 'bg-orange-50 text-orange-500', '<span id="ex-t">Excluded from this invoice</span>', i.exclusions.length ? 'Weeks not billed: each carries its note and reason class on the invoice; the detail is Abstract’s alone, the client reads the reason class' : 'Every week of the period was billed') +
     (i.exclusions.length ? '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Excluded weeks"><table class="w-full text-xs"><thead><tr style="' + THEAD + '">' + ['Candidate', 'Week', 'Note on the invoice', 'Reason', 'Billed later'].map(function (x) { return '<th scope="col" class="' + C.th + ' text-left">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
       i.exclusions.map(function (e) { var b = e.billedOn ? S6.invoice(e.billedOn) : null; return '<tr class="border-b border-slate-100"><td class="' + C.td + '"><span class="font-semibold text-slate-800">' + esc(e.candidateName) + '</span><span class="block text-slate-500 font-mono">' + esc(e.bookingReference) + '</span></td><td class="' + C.td + ' whitespace-nowrap">' + S6.weekEnding(e.weekStart) + '</td><td class="' + C.td + ' font-semibold text-slate-800 whitespace-nowrap">' + esc(e.note) + '</td><td class="' + C.td + '">' + ui.marker(S6.EXCLUSION[e.reasonClass], 'waiting', 'fa-hourglass-half') + '<span class="block mt-1 text-slate-600">' + esc(e.reasonDetail) + '</span></td><td class="' + C.td + ' whitespace-nowrap">' + (b ? '<a class="font-semibold text-blue-700 hover:underline" href="?id=' + esc(b.id) + '">' + esc(b.invoiceNumber) + '</a>' : '<span class="text-slate-500">Not billed yet</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</section>';
   both += '</div>';
   // right panel
   both += '<div class="w-full xl:w-80 flex-shrink-0 flex flex-col gap-4">';
-  both += '<section class="' + C.card + '">' + lightHead('fa-file-pdf', 'bg-red-50 text-red-600', 'Document', 'The PDF the client receives') + '<div class="p-4 flex flex-col gap-3">' + ui.doc({ state: i.documentState, label: i.invoiceNumber + '.pdf', file: i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id }) + '<p class="text-xs text-slate-500" style="line-height:1.6">The PDF shows the client exactly what its portal shows: no source, no pay figure, no reason against a held worker.</p></div></section>';
+  both += '<section class="' + C.card + '">' + lightHead('fa-file-pdf', 'bg-red-50 text-red-600', 'Document', 'The PDF the client receives') + '<div class="p-4 flex flex-col gap-3">' + ui.doc({ state: i.documentState, label: 'invoice-' + i.invoiceNumber + '.pdf', file: 'invoice-' + i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id }) + '<p class="text-xs text-slate-500" style="line-height:1.6">The PDF shows the client exactly what its portal shows: no source, no pay figure; a held worker’s reason class, never its detail.</p></div></section>';
   var notes = i.notes || [];
   both += '<section class="' + C.card + '">' + lightHead('fa-receipt', 'bg-purple-50 text-purple-600', 'Credit and debit notes', notes.length ? 'Raised against this invoice' : 'None raised against this invoice') +
     (notes.length ? '<ul class="divide-y divide-slate-100">' + notes.map(function (n) { return '<li class="px-4 py-3 flex items-center justify-between gap-2"><div class="min-w-0"><a class="text-sm font-semibold text-blue-700 hover:underline font-mono" href="abstract.money.credit-debit-notes.html?id=' + esc(n.id) + '">' + esc(n.noteNumber) + '</a><div class="mt-1 flex gap-1.5 flex-wrap">' + ui.kind(n.kind) + ui.noteBadge(n.status, true) + '</div></div>' + ui.money(n.netTotal, { tone: 1 }) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
@@ -572,7 +580,7 @@ function openPaid(i) {
   document.getElementById('m-paid-body').textContent = i.invoiceNumber + ' · ' + S6.money(i.grossTotal) + (i.status === 'Disputed' ? '. It is disputed: marking it paid settles the dispute.' : '. Payment is received outside the system; this records it.');
   var on = document.getElementById('p-on'), ref = document.getElementById('p-ref'); on.value = '2026-10-09'; ref.value = '';
   ['p-on', 'p-ref'].forEach(function (x) { err(x, ''); });
-  if (state === 'validation') { on.value = '2026-10-14'; ref.value = 'BACS ACME 1410 SETTLEMENT OF THE SEPTEMBER DISPUTE'; validatePaid(); }
+  if (state === 'validation') { on.value = '2026-10-14'; ref.value = 'BACS ACME 1410 SETTLEMENT OF THE SEPTEMBER DISPUTE ON ACM-00040 IN FULL'; validatePaid(); }
   S1.openModal('m-paid');
   document.getElementById('f-paid').onsubmit = function (e) { e.preventDefault(); if (!validatePaid()) return; S1.closeModal('m-paid'); try { S6.act.markPaid(i.id, { paidOn: on.value, reference: ref.value.trim() }); notice = null; S1.toast(esc(i.invoiceNumber) + ' marked paid.', 'success'); } catch (x) { return refused(x); } draw(); };
 }
@@ -580,7 +588,7 @@ function err(id, msg) { var i = document.getElementById(id), e = document.getEle
 function validatePaid() {
   var on = document.getElementById('p-on').value, ref = document.getElementById('p-ref').value.trim(), ok = true;
   if (!on) { err('p-on', 'Enter the date the payment arrived.'); ok = false; } else if (on > S6.TODAY) { err('p-on', 'The payment date can’t be in the future: enter ' + S6.date(S6.TODAY) + ' or earlier.'); ok = false; } else err('p-on', '');
-  if (ref.length > 100) { err('p-ref', 'Use 100 characters or fewer (' + ref.length + ' now).'); ok = false; } else err('p-ref', '');
+  if (ref.length > 60) { err('p-ref', 'Use 60 characters or fewer (' + ref.length + ' now).'); ok = false; } else err('p-ref', '');
   return ok;
 }
 function openDispute(i) {
@@ -596,11 +604,13 @@ function validateDispute() { var n = document.getElementById('d-reason').value.t
 
 document.addEventListener('s1:state', function (e) {
   state = e.detail.state; notice = null; page = {};
+  S6.navGate('abstract.money.invoicing-self-bill.html', state === 'denied');   // without invoice:view, Invoicing is absent from the menu and a deep link answers the shell’s 403
   ['m-paid', 'm-dispute'].forEach(function (m) { var x = document.getElementById(m); if (x && !x.classList.contains('hidden')) S1.closeModal(m); });
   draw();
   var i = ['loading', 'error', 'denied', 'notfound'].indexOf(state) < 0 ? current() : null;
   if (!i) return;
   if (state === 'send') send(i);
+  if (state === 'prior') { var pp = document.getElementById('prior-periods'); if (pp) pp.scrollIntoView({ block: 'start' }); }
   if (state === 'markpaid') openPaid(i);
   if (state === 'dispute' || state === 'validation') openDispute(i);
 });

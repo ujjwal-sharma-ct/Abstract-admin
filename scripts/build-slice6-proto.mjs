@@ -46,12 +46,16 @@ const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d
 const we = ws => { const d = new Date(addDays(ws, 6) + 'T12:00:00Z'); return 'w/e ' + d.getUTCDate() + ' ' + MN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
 
 // ---------- the source lines of a week (InvoiceSourceLine, TSD §3.3.7) ----------
+const DAY_COST = {};   // a day's DayCostFact, for the build's checks of the backing rows
 function sourceLines(tsId) {
   const t = S4.timesheet(tsId), out = [];
   t.days.forEach(d => {
     if (!d.lines || !d.lines.length) return;
+    DAY_COST[tsId + '|' + d.date] = d.cost;
     const dayHours = sum(d.lines, l => P(l.hours));
-    let left = { employerNi: P(d.cost.employerNi), wtrAccrual: P(d.cost.wtrAccrual), pension: P(d.cost.pension), apprenticeshipLevy: P(d.cost.apprenticeshipLevy), abstractMargin: P(d.cost.abstractMargin), agencyNetMargin: P(d.cost.agencyNetMargin) };
+    // only the statutory elements are the day's to share out by hours (TSD §3.3.3 rule 1, R4-B-1): a line's client cost,
+    // agency cost and gross pay are its own, so its margins are worked out from them (below), never apportioned
+    let left = { employerNi: P(d.cost.employerNi), wtrAccrual: P(d.cost.wtrAccrual), pension: P(d.cost.pension), apprenticeshipLevy: P(d.cost.apprenticeshipLevy) };
     d.lines.forEach((l, i) => {
       const last = i === d.lines.length - 1, share = {};
       for (const k of Object.keys(left)) {
@@ -108,9 +112,11 @@ function invoice(o) {
       lineKind: s.lineKind, costBearer: s.costBearer, hours: s.hours, chargeRate: s.chargeRate, clientCost: s.clientCost,
       agencyPayRate: s.agencyPayRate, agencyCost: s.agencyCost, workerPayRate: s.workerPayRate, workerGrossPay: s.workerGrossPay,
       employerNi: s.share.employerNi, wtrAccrual: s.share.wtrAccrual, pension: s.share.pension, apprenticeshipLevy: s.share.apprenticeshipLevy,
+      // margin = clientCost − cost: TS-098 on an Abstract-sourced row (client cost − gross pay − its statutory share), TS-097 on an
+      // Agency-sourced one (client cost − agency cost); agencyNetMargin = agency cost − gross pay − its statutory share (R4-B-1)
       cost: abs ? s.workerGrossPay + stat : s.agencyCost,
-      margin: abs ? s.share.abstractMargin : s.clientCost - s.agencyCost,
-      agencyNetMargin: abs ? null : s.share.agencyNetMargin, onInvoice: onInv(s), sourceLineId: s.lineId };
+      margin: abs ? s.clientCost - (s.workerGrossPay + stat) : s.clientCost - s.agencyCost,
+      agencyNetMargin: abs || s.workerGrossPay == null ? null : s.agencyCost - s.workerGrossPay - stat, onInvoice: onInv(s), sourceLineId: s.lineId };
   });
   const v = vat(net);
   return Object.assign({ id: o.id, invoiceNumber: o.number, clientId: 'acme', clientName: 'Acme Logistics', orgNodeId: 'acme-root', orgNodeName: 'Acme Logistics',
@@ -161,12 +167,13 @@ function note(o) {
     issueDate: o.issueDate, status: 'Generated', netTotal: net, vatTreatment: 'standard', vatRate: '20.00', vatTotal: v, grossTotal: net + v,
     invoiceIds: [...new Set(lines.map(l => l.originalInvoiceId))], invoiceNumbers: [...new Set(lines.map(l => l.originalInvoiceNumber))], lineCount: lines.length,
     documentId: 'doc-' + o.id, documentState: 'ready', runId: o.runId, sentAt: null, eventVersion: 1, createdAt: o.issueDate + 'T14:00:40', updatedAt: o.issueDate + 'T14:00:40', lines }, o.extra || {});
-  n.invoiceIds.forEach(id => INV[id].notes.push({ id: n.id, noteNumber: n.noteNumber, kind: n.kind, netTotal: n.netTotal, status: n.status }));
+  // ClientInvoice.notes: the entry carries the issue date and the gross a client's notes table prints (R4-G-7)
+  n.invoiceIds.forEach(id => INV[id].notes.push({ id: n.id, noteNumber: n.noteNumber, kind: n.kind, issueDate: n.issueDate, netTotal: n.netTotal, grossTotal: n.grossTotal, status: n.status }));
   return n;
 }
 const NOTES = [
   note({ id: 'cn-3', number: 'ACM-CN-00003', issueDate: '2026-10-07', runId: 'run-1007', adj: ['adj-1'], extra: { status: 'Sent', sentAt: '2026-10-08T09:10:00', eventVersion: 2, updatedAt: '2026-10-08T09:10:00' } }),
-  note({ id: 'cn-4', number: 'ACM-CN-00004', issueDate: '2026-10-09', runId: 'run-1009', adj: ['adj-2'], extra: { documentId: null, documentState: 'failed', documentError: 'The renderer timed out on each of its three attempts (09 Oct 11:06, 11:08, 11:12).' } })
+  note({ id: 'cn-4', number: 'ACM-CN-00004', issueDate: '2026-10-09', runId: 'run-1009', adj: ['adj-2'], extra: { documentId: null, documentState: 'failed', documentError: 'The renderer timed out on each of its three attempts (9 Oct 2026, 11:06, 11:08 and 11:12).' } })
 ];
 INV['inv-39'].notes.forEach(n => { n.status = 'Sent'; });
 
@@ -195,6 +202,23 @@ const BACKING = Object.fromEntries(INVOICES.map(i => {
     selfBills: sbs.map(s => ({ id: s.id, selfBillNumber: s.selfBillNumber, agencyName: s.agencyName, status: s.status, netTotal: s.netTotal })), exportDocuments: [] }];
 }));
 
+// the backing rows' figures, checked before anything is written (R4-B-1): each row's margin is its client cost less its cost,
+// and a day's rows sum to the day's DayCostFact (client cost, gross pay, the statutory elements, both margins)
+for (const [id, rows] of Object.entries(ROWS)) {
+  const byDay = new Map();
+  rows.forEach(r => {
+    if (r.clientCost - r.cost !== r.margin) throw new Error(`${id} ${r.id}: client cost − cost ≠ margin`);
+    const k = r.sourceLineId.replace(/-\d+$/, '').replace(/-(\d{4}-\d{2}-\d{2})$/, '|$1');
+    if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(r);
+  });
+  for (const [k, rs] of byDay) {
+    const c = DAY_COST[k], abs = rs[0].source === 'Abstract-sourced', st = r => r.employerNi + r.wtrAccrual + r.pension + r.apprenticeshipLevy;
+    const want = { clientCost: P(c.clientCost), workerGrossPay: P(c.workerGrossPay), stat: P(c.employerNi) + P(c.wtrAccrual) + P(c.pension) + P(c.apprenticeshipLevy), margin: P(c.abstractMargin), agencyNetMargin: abs ? null : P(c.agencyNetMargin) };
+    const got = { clientCost: sum(rs, r => r.clientCost), workerGrossPay: sum(rs, r => r.workerGrossPay), stat: sum(rs, st), margin: sum(rs, r => r.margin), agencyNetMargin: abs ? null : sum(rs, r => r.agencyNetMargin) };
+    for (const f of Object.keys(want)) if (want[f] !== got[f]) throw new Error(`${id} ${k}: the rows' ${f} ${got[f]} ≠ the day's ${want[f]}`);
+  }
+}
+
 // ---------- runs (InvoiceRun, TSD §3.3.6) ----------
 // InvoiceRunClient.noteIds: one note per grouping node (TSD §3.3.6 at 13b3f7b; R3-B-4)
 const cl = (clientId, clientName, outcome, periodEnd, extra) => Object.assign({ clientId, clientName, outcome, periodEnd, clientInvoiceIds: [], noteIds: [], excludedWeeks: 0, error: null, startedAt: null, completedAt: null }, extra || {});
@@ -217,7 +241,7 @@ const RUNS = [
     selfBills: [sbr('techforce', 'TechForce Recruitment', 'issued', { agencySelfBillId: 'sb-7' }), sbr('nexus', 'Nexus Talent', 'nothing_due'), sbr('calder', 'Calder Recruitment', 'nothing_due')] }),
   run('run-1007', '2026-10-07', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-10-04', { clientInvoiceIds: ['inv-41'], excludedWeeks: 3, noteIds: ['cn-3'] }), cl('northgate', 'Northgate Foods', 'nothing_billable', '2026-10-04'), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
     selfBills: [sbr('techforce', 'TechForce Recruitment', 'held_agreement', { error: 'The self-billing agreement ended on 6 Oct 2026; no signed agreement on file for the run date.' }), sbr('nexus', 'Nexus Talent', 'nothing_due'), sbr('calder', 'Calder Recruitment', 'nothing_due')] }),
-  run('run-0930', '2026-09-30', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-09-27', { clientInvoiceIds: ['inv-40'], excludedWeeks: 1 }), cl('northgate', 'Northgate Foods', 'failed', '2026-09-27', { error: 'INVOICE_RUN_CLIENT_FAILED — the database statement timed out after 30 s; Northgate’s work was rolled back and the next run picks it up.' }), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
+  run('run-0930', '2026-09-30', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-09-27', { clientInvoiceIds: ['inv-40'], excludedWeeks: 1 }), cl('northgate', 'Northgate Foods', 'failed', '2026-09-27', { error: 'SERVICE_UNAVAILABLE — the database did not answer within 30 s; Northgate’s work was rolled back and the next run picks it up.' }), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
     selfBills: AG() }),
   run('run-0923', '2026-09-23', { clients: [cl('acme', 'Acme Logistics', 'issued', '2026-09-20', { clientInvoiceIds: ['inv-39'] }), cl('northgate', 'Northgate Foods', 'nothing_billable', '2026-09-20'), cl('pennine', 'Pennine Distribution', 'skipped_not_active', null)],
     selfBills: AG() })
@@ -248,7 +272,8 @@ const omit = (o, ks) => { const r = {}; for (const k of Object.keys(o)) if (ks.i
 const deep = x => JSON.parse(JSON.stringify(x));
 function forAbstract() { return { invoices: INVOICES, notes: NOTES, selfBills: SELF_BILLS, backing: BACKING, runs: RUNS, next: NEXT, adjustments: ADJUSTMENTS, orgs: ORGS }; }
 function forClient() {
-  const lineC = l => omit(l, ['source', 'sourceLineIds', 'supplyingParty']);   // the copy names the party at runtime from agencyId (S5.supplyingParty), as slice 5's client copy does
+  // InvoiceLine as a client reads it: supplyingParty (DV-011), never the agency's id or the source (R4-P-14)
+  const lineC = l => omit(l, ['source', 'sourceLineIds', 'agencyId']);
   const secC = s => Object.assign(omit(s, ['lines']), { lines: s.lines.map(lineC) });
   const invoices = INVOICES.map(i => Object.assign(omit(i, ['warnings', 'runId', 'selfBillIds', 'sections', 'priorPeriods', 'exclusions']), {
     sections: i.sections.map(secC), priorPeriods: i.priorPeriods.map(secC), exclusions: i.exclusions.map(e => omit(e, ['reasonDetail', 'billedOn'])),
@@ -272,7 +297,7 @@ function forAgency() {
 const SEEDS = { abstract: forAbstract(), client: forClient(), agency: forAgency() };
 
 // party isolation, checked before anything is written
-const words = { client: ['agencyCost', 'agencyPayRate', 'payRate', 'payDelta', 'workerPay', 'margin', 'Margin', 'Agency-sourced', 'Abstract-sourced', 'reasonDetail', 'runId', 'warnings', 'TFR-'],
+const words = { client: ['agencyId', 'agencyCost', 'agencyPayRate', 'payRate', 'payDelta', 'workerPay', 'margin', 'Margin', 'Agency-sourced', 'Abstract-sourced', 'reasonDetail', 'runId', 'warnings', 'TFR-'],
   agency: ['chargeRate', 'clientCost', 'chargeDelta', 'margin', 'Margin', 'ACM-', 'invoiceNumber', 'reasonDetail', 'runId', 'workerPay', 'Agency-sourced', 'Abstract-sourced'] };
 for (const [p, ws] of Object.entries(words)) { const j = JSON.stringify(SEEDS[p]); ws.forEach(w => { if (j.indexOf(w) >= 0) throw new Error(`the ${p} seed carries "${w}"`); }); }
 

@@ -247,7 +247,7 @@
                 </div>
                 <div data-s1-show="error" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-12 text-center" role="alert">
                     <div class="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-triangle-exclamation text-xl" aria-hidden="true"></i></div>
-                    <h2 class="text-base font-bold text-slate-900">We couldn't load the invoice runs</h2>
+                    <h2 id="run-err-t" class="text-base font-bold text-slate-900">We couldn't load the invoice runs</h2>
                     <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">Something went wrong on our side. Try again. If it keeps happening, quote reference <span class="font-semibold text-slate-800 tnum">ERR-S6-RUN-2C07</span> to support.</p>
                     <button type="button" onclick="S1.setState('loading');setTimeout(function(){S1.setState('default')},700)" class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try again</button>
                 </div>
@@ -278,7 +278,7 @@
             <label class="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 cursor-pointer has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/40"><input type="radio" name="scope" value="all" checked class="mt-0.5"><span class="text-sm text-slate-800">Every active client whose period has closed<span class="block text-xs text-slate-500">Acme Logistics, Northgate Foods</span></span></label>
             <label class="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 cursor-pointer has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/40"><input type="radio" name="scope" value="one" class="mt-0.5"><span class="text-sm text-slate-800 flex-1">One client
                 <select id="run-client" class="mt-1.5 w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-300"><option value="acme">Acme Logistics</option><option value="northgate">Northgate Foods</option></select></span></label>
-            <p class="text-xs text-slate-500 mt-1">Period: the week ending Sun 4 Oct 2026 (each client’s last closed period under its cadence).</p>
+            <p class="text-xs text-slate-500 mt-1">Period: each client’s latest closed period, under its own cadence (weekly, fortnightly or monthly). A client already invoiced for that period has nothing due.</p>
         </fieldset>
         <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
             <button type="button" onclick="S1.closeModal('m-run')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button>
@@ -430,7 +430,7 @@ function runs() {
 }
 function runningRun() { return { id: 'run-live', trigger: 'scheduled', requestedByName: null, runDate: S6.TODAY, periodEnd: null, clientScope: null, startedAt: S6.TODAY + 'T14:00:01', completedAt: null, outcome: 'running', deadlineAt: S6.TODAY + 'T15:00:01', overdueNotifiedAt: null,
   counts: { clients: 3, issued: 1, nothingDue: 0, nothingBillable: 0, skipped: 1, failed: 0, excludedWeeks: 2, selfBillsIssued: 0, selfBillsHeld: 0, notes: 0 },
-  clients: [{ clientId: 'acme', clientName: 'Acme Logistics', outcome: 'issued', periodEnd: '2026-10-04', clientInvoiceIds: [], noteIds: [], excludedWeeks: 2, error: null }, { clientId: 'pennine', clientName: 'Pennine Distribution', outcome: 'skipped_not_active', periodEnd: null, clientInvoiceIds: [], noteId: null, excludedWeeks: 0, error: null }], selfBills: [] }; }
+  clients: [{ clientId: 'acme', clientName: 'Acme Logistics', outcome: 'issued', periodEnd: '2026-10-04', clientInvoiceIds: [], noteIds: [], excludedWeeks: 2, error: null }, { clientId: 'pennine', clientName: 'Pennine Distribution', outcome: 'skipped_not_active', periodEnd: null, clientInvoiceIds: [], noteIds: [], excludedWeeks: 0, error: null }], selfBills: [] }; }
 function inProgress() { return state === 'running' || state === 'runconflict'; }
 
 function actions() {
@@ -506,6 +506,7 @@ function detailView(r) {
 function draw() {
   var app = document.getElementById('run-app'), acts = document.getElementById('run-actions'), back = document.getElementById('back-link');
   document.getElementById('run-skel').innerHTML = ui.skelRows(5, 7);
+  document.getElementById('run-err-t').textContent = RUN ? 'We couldn’t load this run' : 'We couldn’t load the invoice runs';   // a run's detail (/runs/:runId) answers its own error
   if (['loading', 'error', 'denied', 'notfound'].indexOf(state) >= 0) { app.innerHTML = ''; acts.innerHTML = ''; return; }
   var id = state === 'failedrun' ? 'run-0930' : RUN;
   if (id) {

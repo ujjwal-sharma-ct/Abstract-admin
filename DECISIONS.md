@@ -348,3 +348,44 @@ with the questions for the TSD, is project-docs `docs/slices/6/design/DELIVERY-N
 Markers from this pass: `data-s5-later` now marks a slice 6 part (shown in slice 6 mode and the full product);
 `data-s7-later` marks a slice 7+ part or one no contract carries (full product only). Every earlier `data-s5-later` was
 retagged `data-s7-later`, so no earlier mode shows anything new (checked: 429 slice 1–5 hub links read the same).
+
+## 2026-12-05 — Slice 6 TSD review R4: the page fixes and the rulings applied (ruled by Ujjwal Sharma)
+
+From the slice 6 TSD review R4, the post-design round (project-docs `review/slices/SLICE-6-TSD-REVIEW-R4-RECORD.md`,
+*Findings — the design pages* R4-P-1 to R4-P-17, and the six rulings of 2026-12-05, every one as recommended). The shared
+source `scripts/slice6-proto.src.js` and its builder changed for all three portals and every `slice6-proto.js` was rebuilt.
+
+1. **R4-B-1 / R4-P-1 — the backing report's row margin.** Only the statutory elements are shared out to a day's lines by
+   hours; each row's `margin` is `clientCost − cost` (TS-098 Abstract-sourced, TS-097 Agency-sourced) and its
+   `agencyNetMargin` `agencyCost − workerGrossPay −` its statutory share. The builder now refuses to write a copy unless
+   every row satisfies `clientCost − cost = margin` and each day's rows sum to the day's cost fact. Nadia Hussain's
+   Wed 23 Sep rows read £24.61 and £10.10; no invoice, note or self-bill total moved.
+2. **R4-D-6 — the overview's dashboard from a summary read** (`S6.summary`). The Weekly / Monthly / Quarterly / YTD control
+   now buckets the chart (week, month, quarter; YTD the range from 1 Jan, as running totals). A new `nomargin` state draws
+   a user without both backing keys: the margin tile, the chart's margin series, the margin split, the *Match* column, the
+   *Matched* tile, the *Match status* card and the backing-report links are absent, not zero (R4-G-8 draws Match only with
+   both keys). On the backing report the same control is `data-s7-later` (no contract carries it, R4-G-5), its Invoice /
+   Period / Client / Agency / Source selectors show at every width in a wrapping row, and the period view gains a Client
+   filter (R4-P-16).
+3. **R4-D-1 and R4-D-2 in Abstract's copy.** The invoice detail says the client reads a held week's reason class, never its
+   detail, on screen and of the PDF (R4-P-2).
+4. **Contract alignment.** Files are `invoice-<number>.pdf`, `self-bill-<number>.pdf`, `note-<number>.pdf` and
+   `backing-report-<invoiceNumber>.<ext>` (R4-P-4). Mark paid's reference is up to 60 characters on both detail pages and
+   `paidOn` never after today (R4-S-4, R4-P-5). The adjustment's reason is 1–1,000 characters (R4-P-6). The prototype's
+   refusal codes are the TSD §3.1.0 registry's (`CLIENT_INVOICE_*`, `AGENCY_SELF_BILL_*`, `VALIDATION_ERROR`; a failed
+   client row reads the kernel's `SERVICE_UNAVAILABLE`); a run's client rows carry `noteIds` only (R4-P-9). *Run now*
+   names each client's latest closed period under its own cadence, and a manual run without a named period stores none
+   (R4-P-11). Slice 6's dates read *7 Oct 2026* on the week pages' *Invoiced on* line, the Adjustments panel and the
+   organisation profile's next numbers; slices 1–5's own dates are unchanged (R4-P-12). The fully credited state keeps
+   ACM-CN-00003 and credits the rest on ACM-CN-00005, the counter's next (R4-P-13). `ClientInvoice.notes` entries carry
+   `issueDate` and `grossTotal` (R4-G-7).
+5. **States (R4-P-8, R4-P-15, R4-P-17).** `?tab=selfbills` opens the Self-bills register; `notready` draws Send's refusal;
+   `prior` points at the prior-period section; ACM-CN-00004's own failed PDF is its *Render again* state (the duplicate
+   `renderfailed` state is gone). A `denied` Invoicing, invoice or note page has *Invoicing* absent from the menu
+   (`S6.navGate`) and the shell's 403. New: the invoice detail without the breakdown grant (`nobreakdown`: no Backing
+   report link), the note detail's `conflict` (412) and its loading, error and denied links, the run detail's loading and
+   error. The *Activity* card stays (being contracted).
+6. **The hub (R4-P-7).** Every link to an earlier page carries `s6=1`; the timesheets list (the Adjusted weeks) is linked.
+
+Checked: every hub link at 1024 and 375 px with no page error, console error or failed request; slices 1–5's slice 5 hub
+links read as before.

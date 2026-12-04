@@ -149,6 +149,15 @@
       (PORTAL === 'abstract' ? 'The PDF did not render' + (o.error ? ': ' + esc(o.error) : '.') + (o.renderId ? ' <button type="button" data-s6-render="' + esc(o.renderId) + '" class="font-semibold text-blue-700 hover:underline">Render again</button>' : '') : 'The PDF is not available yet. Abstract has been told.') + '</span></span>';
     return '<button type="button" class="s6-doc" data-s6-download="' + esc(o.file || 'document.pdf') + '"><i class="fa-solid fa-file-pdf text-red-600" aria-hidden="true"></i>' + esc(o.label || 'Download PDF') + '</button>';
   };
+//#if agency
+  // the agency shell's 403 page (agency.shell.error-pages.html), drawn where a page answers 403 (TSD §3.3.11; R4-P-15)
+  ui.forbidden = function () {
+    return '<section class="max-w-xl mx-auto mt-6 sm:mt-12"><div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 text-center"><div class="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-5"><i class="fa-solid fa-lock text-2xl" aria-hidden="true"></i></div>' +
+      '<h2 class="text-xl font-bold text-slate-900">You don\'t have access to this page</h2><p class="text-sm text-slate-600 mt-3 leading-relaxed">You don\'t have access to this page. Ask your administrator if you need it.</p>' +
+      '<div class="mt-7 flex flex-col sm:flex-row gap-2 justify-center"><a href="agency.shell.dashboard.html" data-s1-home class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white min-h-[40px]" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);"><i class="fa-solid fa-house text-xs" aria-hidden="true"></i> Go to dashboard</a>' +
+      '<button type="button" onclick="history.back()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 min-h-[40px]"><i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> Go back</button></div></div></section>';
+  };
+//#endif
   ui.pager = function (total, page, size) {
     var pages = Math.max(1, Math.ceil(total / size)), from = total ? (page - 1) * size + 1 : 0, to = Math.min(total, page * size), b = '';
     for (var i = 1; i <= pages && i <= 6; i++) b += '<button type="button" data-s6-page="' + i + '" class="w-7 h-7 rounded-lg border text-xs font-bold ' + (i === page ? 'border-blue-200 text-white" style="background:linear-gradient(135deg,#1D4ED8,#5B2E91)' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100') + '" aria-label="Page ' + i + '"' + (i === page ? ' aria-current="page"' : '') + '>' + i + '</button>';
@@ -160,6 +169,22 @@
     if (t && window.S1) S1.toast('Downloading <strong>' + esc(t.getAttribute('data-s6-download')) + '</strong>. The link lasts 15 minutes.', 'success');
   });
 
+  // ---------- a page drawn without its key (TSD §3.3.11): its item absent from the navigation, never disabled ----------
+  // S6.navGate(href, off): hides the sidebar link to href while off is true (the page's denied state answers the shell's 403),
+  // and hides it again after every mode change, since the kit's mode redraws the navigation (R4-P-15).
+  var gated = null;
+  function navLinks() { return typeof document === 'undefined' ? [] : document.querySelectorAll('#sidebar-nav a[href], aside a[href]'); }
+  function hrefOf(a) { return (a.getAttribute('data-s1-orig') || a.getAttribute('href') || '').split(/[?#]/)[0]; }
+  function paintGate(fresh) {
+    Array.prototype.forEach.call(navLinks(), function (a) {
+      var was = a.getAttribute('data-s6-gated');
+      if (was != null && (fresh || hrefOf(a) !== gated)) { if (!fresh) a.style.display = was; a.removeAttribute('data-s6-gated'); }
+      if (gated && hrefOf(a) === gated && a.getAttribute('data-s6-gated') == null) { a.setAttribute('data-s6-gated', a.style.display || ''); a.style.display = 'none'; }
+    });
+  }
+  S6.navGate = function (href, off) { gated = off ? href : null; paintGate(false); };
+  if (typeof document !== 'undefined') document.addEventListener('s1:mode', function () { if (gated) paintGate(true); });
+
   // ---------- reasons in words (K60: no requirement ID; why, in plain words) ----------
   S6.why = {
     sendNotReady: 'Send is available once the PDF has rendered.',
@@ -167,6 +192,7 @@
     disputeOpen: 'This invoice is already disputed. Abstract will contact you.',
     markPaidNotSent: 'Mark paid is available once the invoice has been sent.',
     ackNotSent: 'Acknowledge is available once Abstract has sent the self-bill.',
+    ackBranch: 'Acknowledge is available to a user who covers every branch on this self-bill.',
     sbPaidNotAck: 'Mark paid is available once the agency has acknowledged the self-bill.',
     noAgreement: 'Self-bills cannot be produced until a signed agreement is on file.'
   };
@@ -223,20 +249,24 @@
   // a question for the TSD): a Generated document is not in the client's list, and its deep link answers not found.
   var allInvoices = S6.invoices, allNotes = S6.notes, rawNote = S6.note;
   function sentNote(n) { return n && n.status !== 'Generated'; }
-  S6.invoices = function (f) { return allInvoices(f).filter(function (i) { return i.status !== 'Generated'; }).map(function (i) { i.notes = i.notes.filter(function (n) { return sentNote(rawNote(n.id)); }); return i; }); };
+  function sentNotes(i) { if (i) i.notes = i.notes.filter(function (n) { return sentNote(rawNote(n.id)); }); return i; }
+  S6.invoices = function (f) { return allInvoices(f).filter(function (i) { return i.status !== 'Generated'; }).map(sentNotes); };
   S6.notes = function () { return allNotes().filter(sentNote); };
   S6.note = function (id) { var n = rawNote(id); return sentNote(n) ? n : null; };
-  // the prototype's staged states only (a Sent copy of ACM-00041, as if Abstract had sent it): never a reader's path
-  S6.invoiceUnsent = function (id) { return allInvoices().filter(function (i) { return i.id === id; })[0] || null; };
+  // the prototype's staged states only (a Sent copy of ACM-00041, as if Abstract had sent it): never a reader's path. Its
+  // notes are filtered as a reader's are: a Generated note is never on a client page (R4-P-3).
+  S6.invoiceUnsent = function (id) { return sentNotes(allInvoices().filter(function (i) { return i.id === id; })[0] || null); };
   S6.org = function () { return SEED.org; };
-  // the supplying party a client reads (DV-011): the agency's name, or "Agency" where Abstract turned the client's key off
-  S6.party = function (agencyId) { if (!agencyId) return 'Abstract'; return window.S5 && S5.supplyingParty ? S5.supplyingParty(agencyId) : 'Agency'; };
+  // the supplying party a client reads (DV-011): the line's supplyingParty as the server projects it (R4-P-14: the copy carries
+  // no agencyId) — "Abstract", the agency's name, or "Agency" where Abstract turned the client's key off (the page's
+  // agencyhidden state sets S5.seesAgencyName = false, standing in for the server's projection)
+  S6.party = function (l) { var p = l && l.supplyingParty; if (!p || p === 'Abstract') return 'Abstract'; return window.S5 && S5.seesAgencyName === false ? 'Agency' : p; };
   S6.act = {
     dispute: function (id, reason) {
-      var i = S6.invoice(id); if (!i) refuse('INVOICE_NOT_FOUND', 'The invoice was not found.', 404);
-      if (i.status === 'Disputed') refuse('INVOICE_ALREADY_DISPUTED', S6.why.disputeOpen);
-      if (['Sent', 'Paid'].indexOf(i.status) < 0) refuse('INVOICE_STATUS_INVALID', S6.why.disputeNotSent);
-      if (!reason || reason.length > 2000) refuse('VALIDATION_FAILED', 'Give a reason of up to 2,000 characters.', 422);
+      var i = S6.invoice(id); if (!i) refuse('CLIENT_INVOICE_NOT_FOUND', 'The invoice was not found.', 404);
+      if (i.status === 'Disputed') refuse('CLIENT_INVOICE_STATUS_INVALID', S6.why.disputeOpen);
+      if (['Sent', 'Paid'].indexOf(i.status) < 0) refuse('CLIENT_INVOICE_STATUS_INVALID', S6.why.disputeNotSent);
+      if (!reason || reason.length > 2000) refuse('VALIDATION_ERROR', 'Give a reason of up to 2,000 characters.', 422);
       push({ type: 'invoice.disputed', id: i.id, reason: reason, by: 'u-rachel', byName: 'Rachel Green', party: 'client' });
       return S6.invoice(i.id);
     }
@@ -259,8 +289,23 @@
   S6.backingRows = function (f) {
     f = f || {}; var all = [];
     Object.keys(SEED.backing).forEach(function (k) { all = all.concat(SEED.backing[k].rows); });
-    return all.filter(function (r) { return (!f.periodEnd || r.periodEnd === f.periodEnd) && (!f.source || r.source === f.source) && (!f.agencyId || r.agencyId === f.agencyId); })
+    var clientOf = {}; SEED.invoices.forEach(function (i) { clientOf[i.id] = i.clientId; });
+    return all.filter(function (r) { return (!f.periodEnd || r.periodEnd === f.periodEnd) && (!f.source || r.source === f.source) && (!f.agencyId || r.agencyId === f.agencyId) && (!f.clientId || clientOf[r.clientInvoiceId] === f.clientId); })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.candidateName < b.candidateName ? -1 : 1; });
+  };
+  // the Invoicing overview's summary read (R4-D-6, ruled 2026-12-05 by Ujjwal Sharma): invoice and self-bill net totals by
+  // bucket — 'week', 'month', 'quarter' (each invoice and self-bill by its period end), or 'ytd' (the range 1 Jan to today,
+  // running totals by week); the margin parts only for a caller holding both backing keys (o.margin)
+  S6.summary = function (o) {
+    o = o || {}; var g = o.granularity || 'week', by = {}, order = [];
+    function key(pe) { var x = d(pe), m = x.getUTCMonth(), y = x.getUTCFullYear(); return g === 'month' ? MN[m] + ' ' + y : g === 'quarter' ? MN[m - m % 3] + '–' + MN[m - m % 3 + 2] + ' ' + y : 'w/e ' + x.getUTCDate() + ' ' + MN[m]; }
+    function bucket(pe) { var k = key(pe); if (!by[k]) { by[k] = { label: k, periodEnd: pe, invoiceNet: 0, selfBillNet: 0 }; if (o.margin) by[k].margin = 0; order.push(k); } if (pe > by[k].periodEnd) by[k].periodEnd = pe; return by[k]; }
+    var from = g === 'ytd' ? TODAY.slice(0, 4) + '-01-01' : null;
+    S6.invoices().forEach(function (i) { if (from && i.periodEnd < from) return; var b = bucket(i.periodEnd); b.invoiceNet += i.netTotal; if (o.margin && SEED.backing[i.id]) b.margin += SEED.backing[i.id].totals.abstractMargin; });
+    S6.selfBills().forEach(function (x) { if (from && x.periodEnd < from) return; bucket(x.periodEnd).selfBillNet += x.netTotal; });
+    var list = order.map(function (k) { return by[k]; }).sort(function (a, b) { return a.periodEnd < b.periodEnd ? -1 : 1; });
+    if (g === 'ytd') { var run = { invoiceNet: 0, selfBillNet: 0, margin: 0 }; list.forEach(function (b) { ['invoiceNet', 'selfBillNet'].concat(o.margin ? ['margin'] : []).forEach(function (f) { run[f] += b[f]; b[f] = run[f]; }); }); }
+    return { granularity: g, from: from, to: g === 'ytd' ? TODAY : null, buckets: list };
   };
   S6.runs = function () { var extra = read().filter(function (e) { return e.type === 'run'; }).map(function (e) { return e.run; }).reverse(); return extra.concat(clone(SEED.runs)); };
   S6.run = function (id) { return S6.runs().filter(function (r) { return r.id === id; })[0] || null; };
@@ -272,20 +317,25 @@
     return out;
   };
   S6.adjustments = function (tsId) { return clone(SEED.adjustments).concat(read().filter(function (e) { return e.type === 'adjustment'; }).map(function (e) { return e.adj; })).filter(function (a) { return !tsId || a.timesheetId === tsId; }); };
+  // mark paid, either document (TSD §3.1.2, §3.1.3): paidOn today or earlier, a reference of up to 60 characters (R4-S-4)
+  function paidCheck(o) {
+    if (!o.paidOn || o.paidOn > TODAY) refuse('VALIDATION_ERROR', 'Give the date the payment arrived, today or earlier.', 422);
+    if (o.reference && o.reference.length > 60) refuse('VALIDATION_ERROR', 'Give a payment reference of up to 60 characters.', 422);
+  }
   S6.act = {
-    send: function (id) { var i = S6.invoice(id); if (i.documentState !== 'ready') refuse('DOCUMENT_NOT_READY', S6.why.sendNotReady); if (i.status !== 'Generated') refuse('INVOICE_STATUS_INVALID', 'This invoice has already been sent.'); push({ type: 'invoice.sent', id: i.id }); return S6.invoice(i.id); },
-    markPaid: function (id, o) { var i = S6.invoice(id); if (['Sent', 'Disputed'].indexOf(i.status) < 0) refuse('INVOICE_STATUS_INVALID', S6.why.markPaidNotSent); if (!o.paidOn || o.paidOn > TODAY) refuse('VALIDATION_FAILED', 'Give the date the payment arrived, today or earlier.', 422); push({ type: 'invoice.paid', id: i.id, paidOn: o.paidOn, reference: o.reference || null }); return S6.invoice(i.id); },
-    dispute: function (id, reason) { var i = S6.invoice(id); if (i.status === 'Disputed') refuse('INVOICE_ALREADY_DISPUTED', 'This invoice is already disputed.'); if (['Sent', 'Paid'].indexOf(i.status) < 0) refuse('INVOICE_STATUS_INVALID', 'Dispute is available once the invoice has been sent.'); push({ type: 'invoice.disputed', id: i.id, reason: reason, by: 'u-sarah', byName: 'Sarah Mitchell', party: 'abstract' }); return S6.invoice(i.id); },
+    send: function (id) { var i = S6.invoice(id); if (i.documentState !== 'ready') refuse('DOCUMENT_NOT_READY', S6.why.sendNotReady); if (i.status !== 'Generated') refuse('CLIENT_INVOICE_STATUS_INVALID', 'This invoice has already been sent.'); push({ type: 'invoice.sent', id: i.id }); return S6.invoice(i.id); },
+    markPaid: function (id, o) { var i = S6.invoice(id); if (['Sent', 'Disputed'].indexOf(i.status) < 0) refuse('CLIENT_INVOICE_STATUS_INVALID', S6.why.markPaidNotSent); paidCheck(o); push({ type: 'invoice.paid', id: i.id, paidOn: o.paidOn, reference: o.reference || null }); return S6.invoice(i.id); },
+    dispute: function (id, reason) { var i = S6.invoice(id); if (i.status === 'Disputed') refuse('CLIENT_INVOICE_STATUS_INVALID', 'This invoice is already disputed.'); if (['Sent', 'Paid'].indexOf(i.status) < 0) refuse('CLIENT_INVOICE_STATUS_INVALID', 'Dispute is available once the invoice has been sent.'); push({ type: 'invoice.disputed', id: i.id, reason: reason, by: 'u-sarah', byName: 'Sarah Mitchell', party: 'abstract' }); return S6.invoice(i.id); },
     sendNote: function (id) { var n = S6.note(id); if (n.documentState !== 'ready') refuse('DOCUMENT_NOT_READY', S6.why.sendNotReady); push({ type: 'note.sent', id: n.id }); return S6.note(n.id); },
     sendSelfBill: function (id) { var s = S6.selfBill(id); if (s.documentState !== 'ready') refuse('DOCUMENT_NOT_READY', S6.why.sendNotReady); push({ type: 'selfbill.sent', id: s.id }); return S6.selfBill(s.id); },
-    markSelfBillPaid: function (id, o) { var s = S6.selfBill(id); if (s.status !== 'Acknowledged') refuse('SELF_BILL_STATUS_INVALID', S6.why.sbPaidNotAck); push({ type: 'selfbill.paid', id: s.id, paidOn: o.paidOn, reference: o.reference || null }); return S6.selfBill(s.id); },
+    markSelfBillPaid: function (id, o) { var s = S6.selfBill(id); if (s.status !== 'Acknowledged') refuse('AGENCY_SELF_BILL_STATUS_INVALID', S6.why.sbPaidNotAck); paidCheck(o); push({ type: 'selfbill.paid', id: s.id, paidOn: o.paidOn, reference: o.reference || null }); return S6.selfBill(s.id); },
     render: function (kind, id) { push({ type: kind + '.rendered', id: id }); },
     exportReport: function (invoiceId, format) { push({ type: 'export', invoiceId: invoiceId, format: format, done: true }); },
     runNow: function (o) {
       if (S6.runs().some(function (r) { return r.outcome === 'running'; })) refuse('INVOICE_RUN_IN_PROGRESS', 'A run is already in progress. Wait for it to finish.');
       var id = 'run-m' + Date.now().toString(36), at = nowIso(), acme = !o.clientId || o.clientId === 'acme';
       var clients = (o.clientId ? [o.clientId] : ['acme', 'northgate', 'pennine']).map(function (c) { var nm = { acme: 'Acme Logistics', northgate: 'Northgate Foods', pennine: 'Pennine Distribution' }[c]; return { clientId: c, clientName: nm, outcome: c === 'pennine' ? 'skipped_not_active' : 'nothing_due', periodEnd: c === 'pennine' ? null : '2026-10-04', clientInvoiceIds: [], noteIds: [], excludedWeeks: 0, error: null, startedAt: at, completedAt: at }; });
-      var run = { id: id, trigger: 'manual', requestedBy: 'u-sarah', requestedByName: 'Sarah Mitchell', runDate: TODAY, periodEnd: '2026-10-04', clientScope: o.clientId || null, startedAt: at, completedAt: at, outcome: 'completed',
+      var run = { id: id, trigger: 'manual', requestedBy: 'u-sarah', requestedByName: 'Sarah Mitchell', runDate: TODAY, periodEnd: o.periodEnd || null, clientScope: o.clientId || null,   // periodEnd: the one a manual run named, else each client's own startedAt: at, completedAt: at, outcome: 'completed',
         counts: { clients: clients.length, issued: 0, nothingDue: clients.filter(function (c) { return c.outcome === 'nothing_due'; }).length, nothingBillable: 0, skipped: clients.filter(function (c) { return c.outcome === 'skipped_not_active'; }).length, failed: 0, excludedWeeks: 0, selfBillsIssued: 0, selfBillsHeld: 0, notes: 0 },
         deadlineAt: at, overdueNotifiedAt: null, clients: clients, selfBills: [{ agencyId: 'techforce', agencyName: 'TechForce Recruitment', outcome: 'nothing_due', agencySelfBillId: null, excludedWeeks: 0, error: null }, { agencyId: 'nexus', agencyName: 'Nexus Talent', outcome: 'nothing_due', agencySelfBillId: null, excludedWeeks: 0, error: null }] };
       void acme; push({ type: 'run', run: run }); return run;
@@ -296,7 +346,7 @@
       push({ type: 'sequence.moved', orgId: orgId, scheme: scheme, next: next }); return S6.org(orgId);
     },
     // POST /timesheets/:id/adjustments, as the prototype prices it: the caller passes the deltas it previewed (TSD §3.3.8 rule 2)
-    adjust: function (adj) { if (!adj.reason) refuse('VALIDATION_FAILED', 'Give a reason for the adjustment.', 422); adj.adjustmentId = 'adj-m' + Date.now().toString(36); adj.createdAt = nowIso(); adj.createdBy = 'u-sarah'; adj.createdByName = 'Sarah Mitchell'; adj.origin = 'abstract_adjustment'; adj.noteId = null; adj.noteNumber = null; adj.agencySelfBillId = null; push({ type: 'adjustment', adj: adj }); return adj; }
+    adjust: function (adj) { if (!adj.reason || adj.reason.length > 1000) refuse('VALIDATION_ERROR', 'Give a reason of up to 1,000 characters for the adjustment.', 422); adj.adjustmentId = 'adj-m' + Date.now().toString(36); adj.createdAt = nowIso(); adj.createdBy = 'u-sarah'; adj.createdByName = 'Sarah Mitchell'; adj.origin = 'abstract_adjustment'; adj.noteId = null; adj.noteNumber = null; adj.agencySelfBillId = null; push({ type: 'adjustment', adj: adj }); return adj; }
   };
 //#endif
 //#if agency
@@ -307,9 +357,12 @@
   // the self-billed marker on an invoiced week (TSD §3.3.11 — agency booking detail and pay statement)
   S6.weekMark = function (bookingId, weekStart) { if (!S6.on()) return null; return SEED.weeks.filter(function (w) { return w.bookingId === bookingId && w.weekStart === weekStart; })[0] || null; };
   S6.act = {
-    acknowledge: function (id) {
-      var s = S6.selfBill(id); if (!s) refuse('SELF_BILL_NOT_FOUND', 'The self-bill was not found.', 404);
-      if (s.status !== 'Sent') refuse('SELF_BILL_STATUS_INVALID', s.status === 'Generated' ? S6.why.ackNotSent : 'This self-bill has already been acknowledged.');
+    // o.branchScoped: the caller's subtree misses a section's branch (R4-D-4, ruled 2026-12-05: only a user covering every
+    // section's branch acknowledges; the others are refused 403)
+    acknowledge: function (id, o) {
+      var s = S6.selfBill(id); if (!s) refuse('AGENCY_SELF_BILL_NOT_FOUND', 'The self-bill was not found.', 404);
+      if (o && o.branchScoped) refuse('PERMISSION_DENIED', S6.why.ackBranch, 403);
+      if (s.status !== 'Sent') refuse('AGENCY_SELF_BILL_STATUS_INVALID', s.status === 'Generated' ? S6.why.ackNotSent : 'This self-bill has already been acknowledged.');
       push({ type: 'selfbill.acknowledged', id: s.id, by: 'u-daniel', byName: (window.S5 && S5.ME && S5.ME.userName) || 'Daniel Wright' }); return S6.selfBill(s.id);
     }
   };
@@ -328,12 +381,14 @@
   function wk(i) { var x = d('2026-10-04'); x.setUTCDate(x.getUTCDate() - 7 * i); return x.toISOString().slice(0, 10); }
   function back(s, n) { var x = d(s); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 //#if abstract client
+  // client: the weeks before the seed's first invoice, numbered down from ACM-00038 (below the counter's next, ACM-00042, and
+  // below every number the seed already uses), each Sent or later — a client never reads a Generated invoice (R4-P-3)
   S6.large.invoices = function (n) {
-    return seq(n || (PORTAL === 'client' ? 41 : 48),   // every number below the counter's next (ACM-00042)
+    return seq(Math.min(n || (PORTAL === 'client' ? 38 : 48), PORTAL === 'client' ? 38 : 1e9),
       function (i) {
-      var pe = wk(Math.floor(i / 2)), c = PORTAL === 'client' ? 0 : i % 2,   // a client reads its own invoices only
-         net = 180000 + ((i * 7919) % 260000), v = Math.round(net * 0.2), issue = back(pe, 3), st = i < 2 ? 'Generated' : ST[i % ST.length];
-      var o = { id: 'lg-' + i, invoiceNumber: (c ? OTHER.num : 'ACM-') + ('0000' + (c ? 60 - i : PORTAL === 'client' ? 41 - i : 41 - Math.floor(i / 2))).slice(-5), clientId: c ? 'northgate' : 'acme', clientName: NAMES[c], orgNodeName: c ? OTHER.unit : 'Acme Logistics',
+      var pe = PORTAL === 'client' ? wk(i + 3) : wk(Math.floor(i / 2)), c = PORTAL === 'client' ? 0 : i % 2,   // a client reads its own invoices only
+         net = 180000 + ((i * 7919) % 260000), v = Math.round(net * 0.2), issue = back(pe, 3), st = PORTAL === 'client' ? (i === 0 ? 'Sent' : ST[i % ST.length]) : i < 2 ? 'Generated' : ST[i % ST.length];
+      var o = { id: 'lg-' + i, invoiceNumber: (c ? OTHER.num : 'ACM-') + ('0000' + (c ? 60 - i : PORTAL === 'client' ? 38 - i : 41 - Math.floor(i / 2))).slice(-5), clientId: c ? 'northgate' : 'acme', clientName: NAMES[c], orgNodeName: c ? OTHER.unit : 'Acme Logistics',
         periodStart: back(pe, -6), periodEnd: pe, issueDate: issue, dueDate: back(issue, 7), status: st, netTotal: net, vatTotal: v, grossTotal: net + v, poReference: c ? OTHER.po + (880 + i) : 'PO-4471', documentState: 'ready', lineCount: 4 + i % 9, exclusionCount: i % 5 === 0 ? 1 : 0 };
       o.overdue = ['Paid', 'Credited'].indexOf(st) < 0 && TODAY > o.dueDate;
       return o;
@@ -369,6 +424,7 @@
     runconflict: 'Run refused: a run in progress (409)', running: 'A run in progress', unmatched: 'Match: a self-bill missing', noagreement: 'No signed agreement on file',
     branch: 'Viewed by a branch user', credited: 'Fully credited', exportready: 'Export ready', adjust: 'Adjust… dialog', adjustprice: 'Adjust…: a manual price asked',
     adjustnochange: 'Adjust…: no change (422)', moveseq: 'Next number: move up', moveseqlow: 'Next number: lower refused (422)', nopo: 'PO reference missing',
-    prior: 'With prior-period lines', nobreakdown: 'Without the breakdown grant', period: 'Period view', notfound: 'Not found (404)', viewer: 'Without the invoice key'
+    prior: 'With prior-period lines', nobreakdown: 'Without the breakdown grant', period: 'Period view', notfound: 'Not found (404)', viewer: 'Without the invoice key',
+    nomargin: 'Without the backing keys', unit: 'A unit-scoped manager', recruiter: 'A Recruiter: no self-bill key'
   });
 })();

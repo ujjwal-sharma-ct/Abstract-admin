@@ -239,13 +239,13 @@
         <!-- Action Bar -->
         <div id="backing-action-bar" class="bg-white border-b border-slate-200 px-6 xl:px-8 py-3 flex items-center justify-between flex-shrink-0 flex-wrap gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-                <div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
+                <div data-s7-later class="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-white transition-colors">Weekly</button>
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);">Monthly</button>
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-white transition-colors">Quarterly</button>
                     <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-white transition-colors">YTD</button>
                 </div>
-                <div class="w-px h-4 bg-slate-200 mx-1"></div>
+                <div data-s7-later class="w-px h-4 bg-slate-200 mx-1"></div>
                 <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium cursor-pointer hover:border-blue-300 transition-colors">
                     <i class="fa-solid fa-building text-slate-400 text-xs"></i>
                     <span>All Clients</span>
@@ -1289,7 +1289,8 @@ document.addEventListener('s1:ready', function () { var c = document.getElementB
   if (!window.S6) return;
   var $ = function (s, r) { return (r || document).querySelector(s); }, esc = S6.esc, money = S6.money;
   var q = new URLSearchParams(location.search);
-  var ui = { id: q.get('id') || 'inv-41', view: q.get('view') === 'period' ? 'period' : 'invoice', period: '2026-10-04', agency: '', source: '', rowFilter: 'All', page: 1, state: 'default', exports: [] };
+  var ui = { id: q.get('id') || 'inv-41', view: q.get('view') === 'period' ? 'period' : 'invoice', period: '2026-10-04', client: '', agency: '', source: '', rowFilter: 'All', page: 1, state: 'default', exports: [] };
+  var CLIENTS = { acme: 'Acme Logistics', northgate: 'Northgate Foods' };
   var orig = {}, PAGE = 20;
   var REG = {
     title: function () { return $('#header nav span.text-slate-700'); }, h1: function () { return $('#header h1'); },
@@ -1314,9 +1315,9 @@ document.addEventListener('s1:ready', function () { var c = document.getElementB
     var st = ui.state, b;
     if (ui.view === 'period' || st === 'period' || st === 'empty') {
       var pe = st === 'empty' ? '2026-10-11' : ui.period;
-      var rows = S6.backingRows({ periodEnd: pe, agencyId: ui.agency || undefined, source: ui.source || undefined });
+      var rows = S6.backingRows({ periodEnd: pe, clientId: ui.client || undefined, agencyId: ui.agency || undefined, source: ui.source || undefined });
       var sbIds = {}; rows.forEach(function (r) { if (r.agencySelfBillId) sbIds[r.agencySelfBillId] = 1; });
-      b = { period: true, rows: rows, invoiceNumber: null, clientName: ui.client || 'All clients', periodEnd: pe, match: null, exportDocuments: [],
+      b = { period: true, rows: rows, invoiceNumber: null, clientName: CLIENTS[ui.client] || 'All clients', periodEnd: pe, match: null, exportDocuments: [],
         selfBills: S6.selfBills().filter(function (x) { return sbIds[x.id]; }).map(function (x) { return { id: x.id, selfBillNumber: x.selfBillNumber, agencyName: x.agencyName, status: x.status, netTotal: x.netTotal }; }) };
     } else {
       b = S6.backingReport(ui.id); if (!b) return null;
@@ -1335,7 +1336,8 @@ document.addEventListener('s1:ready', function () { var c = document.getElementB
   function th(t, al, extra) { return '<th class="text-' + (al || 'left') + ' px-3 py-3 text-slate-500 font-semibold whitespace-nowrap ' + (extra || '') + '">' + t + '</th>'; }
   function blockRow(cols, o) { return '<tr><td colspan="' + cols + '">' + S6.ui.block(o) + '</td></tr>'; }
   var SEL = 'bg-transparent outline-none text-xs text-slate-600 font-medium cursor-pointer';
-  var CHIP = 'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium hover:border-blue-300 transition-colors';
+  // the selectors at every width (R4-P-16): the export's chips, shown in a row that wraps on a phone
+  var CHIP = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium hover:border-blue-300 transition-colors max-w-full';
 
   // ---------- header and action bar ----------
   function drawHeader(b) {
@@ -1349,7 +1351,14 @@ document.addEventListener('s1:ready', function () { var c = document.getElementB
     if (pills[1]) pills[1].classList.add('whitespace-nowrap'), pills[1].textContent = per ? 'All invoices' : S6.period(b.periodStart, b.periodEnd);
     var bar = region('bar'), left = bar.children[0], right = bar.children[1], seg = left.children[0];
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function (x, i) { x.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ' + (i === 0 ? 'text-white' : 'text-slate-500 hover:text-slate-700 hover:bg-white'); x.style.background = i === 0 ? 'linear-gradient(135deg, #1D4ED8, #5B2E91)' : ''; x.setAttribute('aria-pressed', String(i === 0)); });
-    var chips = left.querySelectorAll(':scope > div.hidden');
+    var chips = left.querySelectorAll(':scope > div[data-s6-chip]');
+    if (!chips.length) { Array.prototype.forEach.call(left.querySelectorAll(':scope > div.hidden'), function (c) { c.setAttribute('data-s6-chip', ''); }); chips = left.querySelectorAll(':scope > div[data-s6-chip]'); }
+    right.classList.add('flex-wrap');
+    // the period view's client filter (TSD §3.1.3 GET /backing-report-rows clientId), a chip of its own after the period
+    var cc = $('#s6-client-chip');
+    if (!cc) { cc = document.createElement('div'); cc.id = 's6-client-chip'; chips[0].parentNode.insertBefore(cc, chips[0].nextSibling); }
+    cc.className = CHIP; cc.innerHTML = '<i class="fa-solid fa-building text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-clientf">Client</label><select id="s6-clientf" class="' + SEL + '"' + (per ? '' : ' disabled title="Filters apply to the period view"') + '><option value="">All clients</option><option value="acme">Acme Logistics</option><option value="northgate">Northgate Foods</option></select>';
+    $('#s6-clientf').value = ui.client; $('#s6-clientf').onchange = function () { ui.client = this.value; ui.page = 1; draw(); };
     if (chips[0]) { chips[0].className = CHIP; chips[0].innerHTML = per ? '<i class="fa-regular fa-calendar text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-period">Period</label><select id="s6-period" class="' + SEL + '"><option value="2026-10-04">w/e 4 Oct 2026</option><option value="2026-09-27">w/e 27 Sep 2026</option><option value="2026-09-20">w/e 20 Sep 2026</option><option value="2026-10-11">w/e 11 Oct 2026</option></select>'
       : '<i class="fa-solid fa-file-invoice text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-inv">Invoice</label><select id="s6-inv" class="' + SEL + '">' + S6.invoices().map(function (i) { return '<option value="' + i.id + '">' + esc(i.invoiceNumber) + ' · ' + esc(i.clientName) + '</option>'; }).join('') + '</select>'; }
     if (chips[1]) { chips[1].className = CHIP; chips[1].innerHTML = '<i class="fa-solid fa-building-user text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-agency">Agency</label><select id="s6-agency" class="' + SEL + '"' + (per ? '' : ' disabled title="Filters apply to the period view"') + '><option value="">All agencies</option><option value="techforce">TechForce Recruitment</option><option value="nexus">Nexus Talent</option></select>'; }
@@ -1509,7 +1518,7 @@ document.addEventListener('s1:ready', function () { var c = document.getElementB
     var sbs = (b.selfBills || []).length ? '<div class="flex flex-col gap-2 p-3 rounded-xl bg-purple-50 border border-purple-100"><span class="text-xs font-bold text-purple-800">Self-bills for these rows</span>' + b.selfBills.map(function (s) { return '<a href="abstract.money.self-bill-detail.html?id=' + s.id + '" class="flex items-center justify-between gap-2 text-xs"><span class="font-mono font-semibold text-purple-700 hover:underline">' + esc(s.selfBillNumber) + '</span><span class="text-slate-600 truncate">' + esc(s.agencyName) + '</span>' + S6.ui.selfBillBadge(s.status, true) + '<span class="font-semibold text-slate-700 s6-num">' + money(s.netTotal) + '</span></a>'; }).join('') + '</div>' : '';
     var docs = b.period ? '<p class="text-xs text-slate-500">Exports are per invoice: open one invoice’s report to export it.</p>' : '<div class="flex flex-col gap-2"><span class="text-xs font-bold text-slate-700">Exports</span>' +
       ['pdf', 'csv', 'xlsx'].map(function (f, n) { return '<button type="button" data-exp="' + f + '" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-all ' + (n ? 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600' : 'text-white hover:opacity-90 shadow-sm" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);') + '"><i class="fa-solid ' + { pdf: 'fa-file-pdf', csv: 'fa-file-csv', xlsx: 'fa-file-excel' }[f] + ' text-xs" aria-hidden="true"></i><span>Export ' + { pdf: 'PDF', csv: 'CSV', xlsx: 'Excel workbook' }[f] + '</span></button>'; }).join('') +
-      (b.exportDocuments.length ? '<div class="flex flex-col gap-2 mt-1">' + b.exportDocuments.slice(0, 3).map(function (d) { return '<div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-600">' + { pdf: 'PDF', csv: 'CSV', xlsx: 'Excel' }[d.format] + ' · ' + S6.dateTime(d.createdAt) + '</span>' + S6.ui.doc({ state: d.documentState, label: 'Download', file: 'backing-report-' + (b.invoiceNumber || '').toLowerCase() + '.' + d.format }) + '</div>'; }).join('') + '<p class="text-[11px] text-slate-500">An export is kept for 30 days.</p></div>' : '') + '</div>';
+      (b.exportDocuments.length ? '<div class="flex flex-col gap-2 mt-1">' + b.exportDocuments.slice(0, 3).map(function (d) { return '<div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-600">' + { pdf: 'PDF', csv: 'CSV', xlsx: 'Excel' }[d.format] + ' · ' + S6.dateTime(d.createdAt) + '</span>' + S6.ui.doc({ state: d.documentState, label: 'Download', file: 'backing-report-' + (b.invoiceNumber || '') + '.' + d.format }) + '</div>'; }).join('') + '<p class="text-[11px] text-slate-500">An export is kept for 30 days.</p></div>' : '') + '</div>';
     body.innerHTML = (ui.state === 'error' ? S6.ui.block({ tone: 'error', title: 'Totals unavailable', body: 'The report did not load.' }) :
       '<div class="flex flex-col gap-2 p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-800">' + (b.period ? 'Client cost on invoices' : 'Invoice net') + '</span><span class="text-sm font-bold text-blue-800 s6-num">' + money(sum(on, 'clientCost')) + '</span></div><div class="h-px bg-blue-100"></div>' +
       line('Hours', S6.hours(sum(r, 'hours'))) + line('Rows', r.length + (r.length - on.length ? ' (' + (r.length - on.length) + ' not invoiced)' : '')) + '</div>' +
