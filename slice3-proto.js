@@ -362,7 +362,7 @@
   var GBP = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
   S3.esc = esc;
-  S3.money = function (s) { return GBP.format(Number(s)); };
+  S3.money = function (s) { var n = Number(s); if (n < 0 && window.S6 && S6.on()) return '\u2212' + GBP.format(-n); return GBP.format(n); };   // slice 6 (K65 MoneyFigure): a negative prints −£58.05 where slice 6 is on; slices 1–5 read as before
   S3.fmtDate = function (iso) { if (!iso) return '—'; var d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
   S3.fmtDateTime = function (iso) { var d = new Date(iso); return S3.fmtDate(iso) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
   S3.initials = function (n) { return String(n).split(/\s+/).map(function (p) { return p[0]; }).slice(0, 2).join('').toUpperCase(); };

@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice · Invoicing · Abstract VMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script> window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>::-webkit-scrollbar { display: none;} * { scrollbar-width: none; }</style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#172554',
+                            50: '#EEF1FB',
+                            100: '#D4DCF5',
+                            200: '#A9B9EB',
+                            300: '#7E96E1',
+                            400: '#5373D7',
+                            500: '#2850CD',
+                            600: '#1D3FA4',
+                            700: '#162F7B',
+                            800: '#0F1F52',
+                            900: '#172554',
+                        },
+                        brand: {
+                            blue: '#1D4ED8',
+                            purple: '#5B2E91',
+                            navy: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-inter bg-slate-100 overflow-hidden text-slate-600" data-s6-page data-s1-states="default loading error denied notfound rendering notready send markpaid dispute disputed validation conflict nopo prior large credited">
+
+<div id="app-root" class="flex w-full" style="height: 100vh;">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-64 xl:w-72 flex-shrink-0 overflow-y-auto" style="background: linear-gradient(180deg, #0f1a3e 0%, #172554 40%, #1e1a4a 100%);">
+        
+        <div id="sidebar-logo" class="px-6 py-5 border-b border-white/10 flex justify-between items-center">
+            <img src="logo.png" alt="Abstract VMS" class="h-12 w-auto block -ml-[5px]"/>
+            <p class="text-white/40 text-sm mt-2">Admin Portal</p>
+        </div>
+
+        <nav id="sidebar-nav" class="flex-1 px-3 py-4 flex flex-col gap-1">
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2">MAIN</p>
+            <a id="nav-dashboard" href="abstract.shell.dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gauge-high text-white/40 w-4 text-center"></i>
+                <span>Admin Dashboard</span>
+            </a>
+            <a id="nav-vacancy-list" href="abstract.demand.vacancy-list.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-list-check text-white/40 w-4 text-center"></i>
+                <span>Vacancy List</span>
+            </a><a id="nav-bookings" href="abstract.bookings.bookings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-calendar-check text-white/40 w-4 text-center"></i>
+                <span>Bookings</span>
+            </a>
+            
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FULFILMENT</p>
+            <a id="nav-worker-pool" href="abstract.candidates.worker-pool.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users-gear text-white/40 w-4 text-center"></i>
+                <span>Worker Pool</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">AGENCY</p>
+            <a id="nav-agency-dashboard" href="abstract.organisations.agency-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-building-user text-white/40 w-4 text-center"></i>
+                <span>Agency Dashboard</span>
+            </a>
+            <a id="nav-approved-suppliers" href="abstract.organisations.approved-suppliers.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-circle-check text-white/40 w-4 text-center"></i>
+                <span>Approved Suppliers</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">COMPLIANCE</p>
+            <a id="nav-awr" href="abstract.awr.awr-tracking.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-hourglass-half text-white/40 w-4 text-center"></i>
+                <span>AWR Tracking</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FINANCE</p>
+            <a id="nav-timesheet" href="abstract.timesheets.timesheets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clock text-white/40 w-4 text-center"></i>
+                <span>Timesheets</span>
+            </a><a id="nav-payroll" href="abstract.timesheets.payroll.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150"><i class="fa-solid fa-money-check-dollar text-white/40 w-4 text-center" aria-hidden="true"></i><span>Payroll</span></a>
+            <a id="nav-invoicing" href="abstract.money.invoicing-self-bill.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white font-semibold text-sm transition-all duration-150" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4)); border: 1px solid rgba(255,255,255,0.15);">
+                <i class="fa-solid fa-file-invoice-dollar text-blue-400 w-4 text-center"></i>
+                <span>Invoicing / Self-Bill</span>
+                <div class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400"></div>
+            </a>
+            <a id="nav-backing-report" href="abstract.money.backing-report.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-bar text-white/40 w-4 text-center"></i>
+                <span>Abstract Backing Report</span>
+            </a>
+            <a id="nav-rate-cards" href="abstract.rates.rate-cards.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sterling-sign text-white/40 w-4 text-center"></i>
+                <span>Rate Cards</span>
+            </a>
+            <a id="nav-reports" href="abstract.reporting.reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-line text-white/40 w-4 text-center"></i>
+                <span>Reports</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETUP</p>
+            <a id="nav-org-config" href="abstract.configuration.organisation-configuration.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sliders text-white/40 w-4 text-center"></i>
+                <span>Configuration</span>
+            </a>
+            <a id="nav-system-config" href="abstract.configuration.system-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gears text-white/40 w-4 text-center"></i>
+                <span>System Configuration</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETTINGS</p>
+            <a id="nav-users" href="abstract.identity-access.users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users text-white/40 w-4 text-center"></i>
+                <span>Users</span>
+            </a>
+            <a id="nav-roles" href="abstract.identity-access.roles.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-shield text-white/40 w-4 text-center"></i>
+                <span>Roles</span>
+            </a>
+            <a id="nav-notification-templates" href="abstract.notifications.notification-templates.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-envelope-open-text text-white/40 w-4 text-center"></i>
+                <span>Notification templates</span>
+            </a>
+            <a id="nav-notification-preferences" href="abstract.notifications.notification-preferences.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-bell text-white/40 w-4 text-center"></i>
+                <span>Notification preferences</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SYSTEM</p>
+            <a id="nav-organisations" href="abstract.organisations.organisations.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sitemap text-white/40 w-4 text-center"></i>
+                <span>Organisations</span>
+            </a>
+            <a id="nav-structure-changes" href="abstract.organisations.structure-changes.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-code-pull-request text-white/40 w-4 text-center"></i>
+                <span>Structure changes</span>
+                <span id="nav-sc-count" class="ml-auto hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-navy-900 text-[11px] font-bold leading-5 text-center"></span>
+            </a>
+            <a id="nav-dsr" href="abstract.identity-access.data-subject-requests.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-lock text-white/40 w-4 text-center"></i>
+                <span>Data subject requests</span>
+            </a>
+            <a id="nav-audit-log" href="abstract.audit.audit-log.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clipboard-list text-white/40 w-4 text-center"></i>
+                <span>Audit Log</span>
+            </a>
+
+        </nav>
+
+        <div id="sidebar-footer" class="px-4 py-4 border-t border-white/10">
+            <div class="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-white/5 cursor-pointer transition-all">
+                <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border border-white/20 flex-shrink-0" alt="avatar"/>
+                <div class="flex-1 min-w-0">
+                    <a href="abstract.identity-access.my-account.html" class="block text-white text-xs font-semibold truncate hover:underline" title="My account">Sarah Mitchell</a>
+                    <p class="text-white/40 text-xs truncate">Abstract</p>
+                </div>
+                <i class="fa-solid fa-ellipsis-vertical text-white/30 text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        <!-- Top Header -->
+        <header id="header" class="flex items-center justify-between px-6 xl:px-8 py-4 bg-white border-b border-slate-200 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <button id="mobile-menu-btn" class="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors">
+                    <i class="fa-solid fa-bars text-slate-600 text-sm"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <nav class="flex items-center gap-1.5 text-xs text-slate-400" aria-label="Breadcrumb"><a href="#" class="hover:text-blue-600 transition-colors">Finance</a><i class="fa-solid fa-chevron-right text-slate-300" style="font-size: 9px;" aria-hidden="true"></i><a href="abstract.money.invoicing-self-bill.html" class="hover:text-blue-600 transition-colors">Invoicing</a><i class="fa-solid fa-chevron-right text-slate-300" style="font-size: 9px;" aria-hidden="true"></i><span id="crumb-cur" class="text-slate-700 font-semibold">Invoice</span></nav>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <h1 id="page-h1" class="text-lg font-bold text-slate-900">Invoice</h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div data-s7-later class="hidden md:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:border-blue-300 transition-colors">
+                    <i class="fa-regular fa-calendar text-slate-400 text-xs"></i>
+                    <span class="text-xs font-medium text-slate-600">Jun 2026</span>
+                    <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                </div>
+
+                <div data-s7-later class="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 w-48 xl:w-56">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                    <input type="text" placeholder="Search invoices..." class="bg-transparent text-xs text-slate-700 placeholder-slate-400 outline-none w-full"/>
+                </div>
+
+                <button class="relative w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-regular fa-bell text-slate-600 text-sm"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                </button>
+
+                <button class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-solid fa-gear text-slate-600 text-sm"></i>
+                </button>
+
+                <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border-2 border-blue-100" alt="avatar"/>
+                    <div class="hidden xl:block">
+                        <p class="text-xs font-semibold text-slate-700">Sarah Mitchell</p>
+                        <p class="text-xs text-slate-400">Abstract</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+
+        <!-- Main Body -->
+        <main id="main" class="flex-1 overflow-y-auto bg-slate-100">
+            <!-- Action Bar (the overview's) -->
+            <div id="inv-action-bar" class="bg-white border-b border-slate-200 px-6 xl:px-8 py-3 flex items-center justify-between flex-wrap gap-2">
+                <a href="abstract.money.invoicing-self-bill.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline min-h-[36px]"><i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> Invoicing</a>
+                <div id="inv-actions" class="flex items-center gap-2 flex-wrap" data-s1-hide="loading error denied notfound"></div>
+            </div>
+
+            <div class="px-6 xl:px-8 py-5 flex flex-col gap-4">
+                <div data-s1-show="loading" class="flex flex-col gap-4" aria-busy="true" aria-label="Loading the invoice">
+                    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div></div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-5 py-4" style="background: linear-gradient(135deg, #0f1a3e, #172554);"><span class="s6-skel" style="width:30%;opacity:.3"></span></div><table class="w-full"><tbody id="inv-skel"></tbody></table></div>
+                    <p class="sr-only">Loading…</p>
+                </div>
+                <div data-s1-show="error" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-12 text-center" role="alert">
+                    <div class="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-triangle-exclamation text-xl" aria-hidden="true"></i></div>
+                    <h2 class="text-base font-bold text-slate-900">We couldn't load this invoice</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">Something went wrong on our side. Try again. If it keeps happening, quote reference <span class="font-semibold text-slate-800 tnum">ERR-S6-INV-7A41</span> to support.</p>
+                    <button type="button" onclick="S1.setState('loading');setTimeout(function(){S1.setState('default')},700)" class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try again</button>
+                </div>
+                <div data-s1-show="denied" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-14 text-center">
+                    <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-lock text-xl" aria-hidden="true"></i></div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Error 403 · No permission</p>
+                    <h2 class="text-base font-bold text-slate-900 mt-1">You don't have access to this page</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">Invoices need the permission to view invoices. Ask an administrator if you need it.</p>
+                    <a href="abstract.shell.dashboard.html" data-s1-home class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to the dashboard</a>
+                </div>
+                <div data-s1-show="notfound" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-14 text-center">
+                    <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-file-circle-question text-xl" aria-hidden="true"></i></div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Error 404 · Not found</p>
+                    <h2 class="text-base font-bold text-slate-900 mt-1">This invoice doesn't exist</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">The link may be out of date. Find the invoice on the Invoicing page.</p>
+                    <a href="abstract.money.invoicing-self-bill.html" class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Invoicing</a>
+                </div>
+                <div id="inv-app" class="flex flex-col gap-4" data-s1-hide="loading error denied notfound"></div>
+            </div>
+
+<!-- Mark paid (TSD §3.1.2 mark-paid: the date the payment arrived and a reference) -->
+<div data-s1-modal id="m-paid" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)" role="dialog" aria-modal="true" aria-labelledby="m-paid-t">
+    <form id="f-paid" novalidate class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200">
+        <div class="flex items-start gap-3 px-6 pt-6"><div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-50 text-emerald-600"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
+            <div class="flex-1 min-w-0"><h2 id="m-paid-t" class="text-base font-bold text-slate-900">Mark as paid</h2><p id="m-paid-body" class="text-sm text-slate-500 mt-1"></p></div></div>
+        <div class="px-6 pt-4 flex flex-col gap-4">
+            <div><label for="p-on" class="block text-xs font-semibold text-slate-700 mb-1.5">Paid on <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+                <input id="p-on" type="date" max="2026-10-10" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600/20" aria-describedby="p-on-err p-on-hint">
+                <p id="p-on-err" class="text-xs text-red-600 mt-1.5" style="display:none" role="alert"></p><p id="p-on-hint" class="text-xs text-slate-500 mt-1.5">The day the money arrived; today or earlier.</p></div>
+            <div><label for="p-ref" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment reference</label>
+                <input id="p-ref" type="text" maxlength="60" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600/20" placeholder="e.g. BACS ACME 1310" aria-describedby="p-ref-err p-ref-hint">
+                <p id="p-ref-err" class="text-xs text-red-600 mt-1.5" style="display:none" role="alert"></p><p id="p-ref-hint" class="text-xs text-slate-500 mt-1.5">Optional, up to 40 characters, as it appears on the bank statement.</p></div>
+        </div>
+        <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+            <button type="button" onclick="S1.closeModal('m-paid')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button>
+            <button type="submit" class="px-5 py-2 text-white rounded-lg text-sm font-semibold hover:opacity-90" style="background:linear-gradient(135deg,#1D4ED8,#5B2E91)">Mark paid</button>
+        </div>
+    </form>
+</div>
+
+<!-- Dispute (the whole invoice, a reason required, up to 2,000 characters) -->
+<div data-s1-modal id="m-dispute" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)" role="dialog" aria-modal="true" aria-labelledby="m-dispute-t">
+    <form id="f-dispute" novalidate class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200">
+        <div class="flex items-start gap-3 px-6 pt-6"><div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-red-50 text-red-600"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+            <div class="flex-1 min-w-0"><h2 id="m-dispute-t" class="text-base font-bold text-slate-900">Dispute this invoice</h2><p id="m-dispute-body" class="text-sm text-slate-500 mt-1"></p></div></div>
+        <div class="px-6 pt-4">
+            <label for="d-reason" class="block text-xs font-semibold text-slate-700 mb-1.5">Reason <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+            <textarea id="d-reason" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600/20" aria-describedby="d-reason-err d-reason-count" placeholder="What is wrong with the invoice, as the client explained it"></textarea>
+            <div class="flex items-start justify-between gap-3 mt-1.5"><p id="d-reason-err" class="text-xs text-red-600" style="display:none" role="alert"></p><p id="d-reason-count" class="text-xs text-slate-500 ml-auto tnum">0 / 2,000</p></div>
+        </div>
+        <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+            <button type="button" onclick="S1.closeModal('m-dispute')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button>
+            <button type="submit" class="px-5 py-2 text-white rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700">Dispute</button>
+        </div>
+    </form>
+</div>
+        </main>
+    </div>
+</div>
+
+<!-- ===== Shared admin shell behaviour: mobile nav · toast · confirm ===== -->
+<div id="confirm-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div class="absolute inset-0" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px)" onclick="closeConfirm()"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="confirm-title"
+       class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+    <div class="flex items-start gap-3 px-6 pt-6">
+      <div id="confirm-icon" class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-red-50 text-red-600"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="flex-1">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Are you sure?</h3>
+        <p id="confirm-body" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+      <button onclick="closeConfirm()" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition-colors">Cancel</button>
+      <button id="confirm-ok" class="px-5 py-2 text-white rounded-lg text-sm font-semibold transition-opacity hover:opacity-90">Confirm</button>
+    </div>
+  </div>
+</div>
+<div id="toast-stack" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/* Mobile navigation (sidebar is hidden below lg — this is the only way to reveal it) */
+(function () {
+  var btn = document.getElementById('mobile-menu-btn'),
+      sb  = document.getElementById('sidebar');
+  if (!btn || !sb) return;
+  btn.setAttribute('aria-controls', 'sidebar');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-label', 'Open navigation');
+  var bd = document.createElement('div');
+  bd.setAttribute('aria-hidden', 'true');
+  bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:40;display:none';
+  document.body.appendChild(bd);
+  function open() {
+    sb.style.display = 'flex'; sb.style.position = 'fixed'; sb.style.top = '0';
+    sb.style.bottom = '0'; sb.style.left = '0'; sb.style.zIndex = '50';
+    bd.style.display = 'block'; btn.setAttribute('aria-expanded', 'true');
+  }
+  function close() {
+    ['display','position','top','bottom','left','zIndex'].forEach(function (p) { sb.style[p] = ''; });
+    bd.style.display = 'none'; btn.setAttribute('aria-expanded', 'false');
+  }
+  btn.addEventListener('click', function () { bd.style.display === 'block' ? close() : open(); });
+  bd.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd.style.display === 'block') close(); });
+  window.addEventListener('resize', function () { if (window.innerWidth >= 1024) close(); });
+})();
+
+/* Toast — feedback after an action */
+function toast(msg, tone) {
+  var wrap = document.getElementById('toast-stack');
+  if (!wrap) return;
+  var tones = { success: 'fa-circle-check text-emerald-500', info: 'fa-circle-info text-blue-500', danger: 'fa-circle-exclamation text-red-500' };
+  var t = document.createElement('div');
+  t.className = 'pointer-events-auto flex items-center gap-2.5 bg-white border border-slate-200 shadow-lg rounded-xl px-4 py-3 text-sm text-slate-700';
+  t.setAttribute('role', 'status');
+  t.innerHTML = '<i class="fa-solid ' + (tones[tone] || tones.success) + '"></i><span></span>';
+  t.querySelector('span').textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
+}
+
+/* Confirm — gate every destructive / irreversible action */
+var _confirmAction = null;
+function openConfirm(opts) {
+  var o = opts || {}, danger = o.tone !== 'neutral';
+  document.getElementById('confirm-title').textContent = o.title || 'Are you sure?';
+  document.getElementById('confirm-body').textContent = o.body || '';
+  var ic = document.getElementById('confirm-icon');
+  ic.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ' + (danger ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600');
+  ic.innerHTML = '<i class="fa-solid ' + (danger ? 'fa-triangle-exclamation' : 'fa-circle-question') + '"></i>';
+  var ok = document.getElementById('confirm-ok');
+  ok.textContent = o.confirmLabel || 'Confirm';
+  ok.style.background = danger ? '#DC2626' : 'linear-gradient(135deg,#1D4ED8,#5B2E91)';
+  _confirmAction = o.onConfirm || null;
+  document.getElementById('confirm-overlay').classList.remove('hidden');
+  ok.focus();
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.add('hidden'); _confirmAction = null; }
+document.addEventListener('DOMContentLoaded', function () {
+  var ok = document.getElementById('confirm-ok');
+  if (ok) ok.addEventListener('click', function () { var a = _confirmAction; closeConfirm(); if (a) a(); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('confirm-overlay').classList.contains('hidden')) closeConfirm();
+});
+</script>
+
+
+<script>
+/* Structure changes: the sidebar item carries the pending count on every page (DESIGN-SPEC §5; absent when zero) */
+var S2_PENDING_COUNT = 5;
+document.addEventListener('s1:ready', function () { var c = document.getElementById('nav-sc-count'); if (c && S2_PENDING_COUNT > 0) { c.textContent = S2_PENDING_COUNT; c.classList.remove('hidden'); c.classList.add('inline-block'); c.setAttribute('aria-label', S2_PENDING_COUNT + ' waiting'); } });
+</script>
+<script src="slice3-proto.js"></script>
+<script src="slice5-proto.js"></script>
+<script src="slice4-proto.js"></script>
+<script src="slice6-proto.js"></script>
+<script>
+/* Invoice detail (slice 6 TSD §3.3.11 /abstract/invoicing/:invoiceId; §3.3.1; 6.5 TV-2, TV-3). Abstract reads every field:
+   the lines with their source and supplying party, the exclusions with their reasons, the warnings, the run and the self-bills. */
+window.S1_EXTRA_LABELS = Object.assign(window.S1_EXTRA_LABELS || {}, { large: 'Large invoice (64 lines)' });
+var Q = new URLSearchParams(location.search), state = 'default', ID = Q.get('id') || 'inv-41', notice = null, page = {};
+var C = { card: 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden', th: 'px-4 py-3 text-xs font-semibold text-slate-500 border-b border-slate-200 whitespace-nowrap', td: 'px-4 py-3 text-xs text-slate-700',
+  sec: 'inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1', pri: 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-all hover:opacity-90 shadow-sm min-h-[38px] disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1',
+  dan: 'inline-flex items-center justify-center gap-2 bg-white border border-red-200 text-red-700 hover:bg-red-50 rounded-lg px-3 py-2 text-xs font-semibold min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1' };
+var GRAD = 'background: linear-gradient(135deg, #1D4ED8, #5B2E91);', HEAD = 'background: linear-gradient(135deg, #0f1a3e, #172554);', THEAD = 'background: linear-gradient(135deg, rgba(15,26,62,0.05), rgba(23,37,84,0.04));';
+var esc = S6.esc, ui = S6.ui;
+function src(s) { return window.S5 && S5.ui && S5.ui.sourceBadge ? S5.ui.sourceBadge(s) : (s === 'Agency-sourced' ? '<span class="s6-b s6-teal s6-sm"><i class="fa-solid fa-handshake-angle" aria-hidden="true"></i>Agency-sourced</span>' : '<span class="s6-b s6-indigo s6-sm"><i class="fa-solid fa-building-shield" aria-hidden="true"></i>Abstract-sourced</span>'); }
+function cardHead(icon, title, sub, right) {
+  return '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap" style="' + HEAD + '"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4));"><i class="fa-solid ' + icon + ' text-blue-300 text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><h2 class="text-sm font-bold text-white">' + title + '</h2>' + (sub ? '<p class="text-xs text-white/60">' + sub + '</p>' : '') + '</div></div>' + (right || '') + '</div>';
+}
+function lightHead(icon, tone, title, sub, right) {
+  return '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ' + tone + '"><i class="fa-solid ' + icon + ' text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><h2 class="text-sm font-bold text-slate-800">' + title + '</h2>' + (sub ? '<p class="text-xs text-slate-500">' + sub + '</p>' : '') + '</div></div>' + (right || '') + '</div>';
+}
+function kpi(icon, tone, label, value, sub) {
+  return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ' + tone[0] + '"><i class="fa-solid ' + icon + ' ' + tone[1] + ' text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><p class="text-xs text-slate-500">' + label + '</p><p class="text-sm sm:text-base font-bold text-slate-900 s6-num">' + value + '</p>' + (sub ? '<p class="text-xs ' + (tone[2] || 'text-slate-500') + ' font-medium">' + sub + '</p>' : '') + '</div></div>';
+}
+function dt(label, html) { return '<div class="min-w-0"><dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">' + label + '</dt><dd class="mt-1 text-sm text-slate-800">' + html + '</dd></div>'; }
+function banner(tone, icon, html) { var t = { red: 'border-red-200 bg-red-50 text-red-800', amber: 'border-amber-200 bg-amber-50 text-amber-900', blue: 'border-blue-200 bg-blue-50 text-blue-900', green: 'border-emerald-200 bg-emerald-50 text-emerald-900', slate: 'border-slate-200 bg-white text-slate-700' }[tone]; return '<div role="status" class="rounded-xl border ' + t + ' px-4 py-3 flex items-start gap-3 text-sm"><i class="fa-solid ' + icon + ' mt-0.5" aria-hidden="true"></i><div class="min-w-0 flex-1">' + html + '</div></div>'; }
+
+/* page-local: a 64-line invoice for the large state, and a fully credited one (S6 has neither) */
+function bigInvoice(base) {
+  var names = ['Marek Nowak', 'Ewa Rybak', 'Kofi Mensah', 'Tasha Williams', 'George Hall', 'Nadia Hussain', 'Ravi Patel', 'Grace Adebayo'], roles = ['Forklift Driver (Reach)', 'Warehouse Operative', 'Picker / Packer'], shifts = ['Morning', 'Afternoon', 'Night'], ht = ['standard', 'standard', 'overtime', 'weekend'];
+  var secs = ['Midlands', 'Northern', 'London Gateway'].map(function (n, k) {
+    var lines = []; for (var i = 0; i < (k === 1 ? 30 : 17); i++) { var h = 800 + (i % 5) * 400, r = [2010, 2250, 1860][i % 3] * (ht[i % 4] === 'overtime' ? 1.5 : ht[i % 4] === 'weekend' ? 1.25 : 1); r = Math.round(r);
+      lines.push({ id: 'big-' + k + '-' + i, bookingReference: 'BK-' + (2300 + k * 40 + i), candidateName: names[(i + k) % names.length], weekStart: '2026-09-28', priorPeriod: false, jobRoleWorkedTitle: roles[i % 3], shiftName: shifts[(i + k) % 3], hourType: ht[i % 4], hours: h, chargeRate: r, lineTotal: Math.round(h * r / 100), source: i % 4 === 2 ? 'Agency-sourced' : 'Abstract-sourced', supplyingParty: i % 4 === 2 ? 'TechForce Recruitment' : 'Abstract' }); }
+    return { orgNodeName: n, costCentreReference: ['CC-MID', 'CC-NTH', 'CC-LGW-03'][k], lines: lines, netTotal: lines.reduce(function (t, l) { return t + l.lineTotal; }, 0) };
+  });
+  var b = JSON.parse(JSON.stringify(base)); b.sections = secs; b.priorPeriods = []; b.netTotal = secs.reduce(function (t, s) { return t + s.netTotal; }, 0); b.vatTotal = Math.round(b.netTotal * 0.2); b.grossTotal = b.netTotal + b.vatTotal; b.lineCount = 64; b.priorPeriodLineCount = 0; return b;
+}
+function creditedInvoice(base) { var b = JSON.parse(JSON.stringify(base)); b.status = 'Credited'; b.overdue = false; b.creditedAt = '2026-10-09T11:05:40'; b.notes = [{ id: 'cn-9', noteNumber: 'ACM-CN-00009', kind: 'credit', netTotal: -b.netTotal, status: 'Sent' }]; return b; }
+
+function current() {
+  if (['nopo', 'dispute', 'credited', 'validation'].indexOf(state) >= 0) ID = 'inv-39'; else if (state === 'disputed' || state === 'markpaid') ID = 'inv-40'; else if (['prior', 'send', 'notready', 'rendering', 'large'].indexOf(state) >= 0) ID = 'inv-41'; else ID = Q.get('id') || 'inv-41';
+  var i = S6.invoice(ID); if (!i) return null;
+  if (state === 'rendering' || state === 'notready') { i.documentState = 'rendering'; i.documentId = null; }
+  if (state === 'large') i = bigInvoice(i);
+  if (state === 'credited') i = creditedInvoice(i);
+  return i;
+}
+
+function actions(i) {
+  var h = '', w = '';
+  h += ui.doc({ state: i.documentState, label: 'Download PDF', file: i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id });
+  h += '<a href="abstract.money.backing-report.html?id=' + esc(i.id) + '" class="' + C.sec + '"><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Backing report</a>';
+  if (i.status === 'Generated') {
+    var ready = i.documentState === 'ready';
+    h += '<span class="inline-flex flex-col items-end gap-1"><button type="button" id="btn-send" class="' + C.pri + '" style="' + GRAD + '"' + (ready ? '' : ' disabled aria-describedby="send-why"') + '><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send</button>' + (ready ? '' : '<span id="send-why" class="text-xs text-slate-500">' + S6.why.sendNotReady + '</span>') + '</span>';
+  }
+  if (i.status === 'Sent' || i.status === 'Disputed') h += '<button type="button" id="btn-paid" class="' + C.pri + '" style="' + GRAD + '"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Mark paid</button>';
+  if (i.status === 'Sent' || i.status === 'Paid') h += '<button type="button" id="btn-dispute" class="' + C.dan + '"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Dispute</button>';
+  return h;
+}
+function linesTable(sec, prior, key) {
+  var size = 20, pg = page[key] || 1, all = sec.lines, view = all.length > size ? all.slice((pg - 1) * size, pg * size) : all;
+  var head = ['Candidate'].concat(prior ? ['Week worked'] : []).concat(['Role worked', 'Shift', 'Hour type', 'Hours', 'Charge rate', 'Line total', 'Source', 'Supplied by']);
+  var right = { 'Hours': 1, 'Charge rate': 1, 'Line total': 1 };
+  return '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="' + esc(sec.orgNodeName) + ' lines"><table class="w-full text-xs"><caption class="sr-only">' + esc((prior ? 'Prior periods, ' : '') + sec.orgNodeName) + ' lines</caption><thead><tr style="' + THEAD + '">' +
+    head.map(function (h) { return '<th scope="col" class="' + C.th + (right[h] ? ' text-right' : ' text-left') + '">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    view.map(function (l) {
+      return '<tr class="border-b border-slate-100 hover:bg-blue-50/20"><td class="' + C.td + ' whitespace-nowrap"><span class="font-semibold text-slate-800">' + esc(l.candidateName) + '</span><span class="block text-slate-500 font-mono">' + esc(l.bookingReference) + '</span></td>' +
+        (prior ? '<td class="' + C.td + ' whitespace-nowrap">' + esc(l.weekWorkedLabel) + '</td>' : '') +
+        '<td class="' + C.td + ' whitespace-nowrap">' + esc(l.jobRoleWorkedTitle) + '</td><td class="' + C.td + '">' + esc(l.shiftName) + '</td><td class="' + C.td + '">' + esc(S6.HOUR[l.hourType] || l.hourType) + '</td>' +
+        '<td class="' + C.td + ' text-right s6-num">' + S6.hours(l.hours) + '</td><td class="' + C.td + ' text-right s6-num">' + S6.money(l.chargeRate) + '</td><td class="' + C.td + ' text-right font-bold text-blue-700 s6-num">' + S6.money(l.lineTotal) + '</td>' +
+        '<td class="' + C.td + ' whitespace-nowrap">' + src(l.source) + '</td><td class="' + C.td + ' whitespace-nowrap">' + esc(l.supplyingParty) + '</td></tr>';
+    }).join('') + '</tbody><tfoot><tr style="' + THEAD + '"><td colspan="' + (prior ? 7 : 6) + '" class="px-4 py-3 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">' + esc(sec.orgNodeName) + ' total</td><td class="px-4 py-3 text-right text-sm font-bold text-blue-800 s6-num">' + S6.money(sec.netTotal) + '</td><td colspan="2"></td></tr></tfoot></table></div>' +
+    (all.length > size ? '<div data-pager="' + key + '">' + ui.pager(all.length, pg, size) + '</div>' : '');
+}
+
+function draw() {
+  var app = document.getElementById('inv-app'), acts = document.getElementById('inv-actions');
+  document.getElementById('inv-skel').innerHTML = ui.skelRows(6, 8);
+  if (['loading', 'error', 'denied', 'notfound'].indexOf(state) >= 0) { app.innerHTML = ''; acts.innerHTML = ''; return; }
+  var i = current();
+  if (!i) { S1.setState('notfound'); return; }
+  document.getElementById('page-h1').textContent = i.invoiceNumber;
+  document.getElementById('crumb-cur').textContent = i.invoiceNumber;
+  document.title = i.invoiceNumber + ' · Invoicing · Abstract VMS';
+  acts.innerHTML = actions(i);
+  var h = '';
+  // banners
+  if (notice) h += notice;
+  if (state === 'conflict') h += banner('red', 'fa-rotate', '<p class="font-semibold">This invoice changed since you opened it.</p><p class="mt-0.5">Someone sent it while you were reading. Reload to see the latest; nothing was saved. <button type="button" onclick="location.href=location.pathname+\'?id=' + esc(i.id) + '\'" class="font-semibold underline">Reload</button></p>');
+  if (state === 'notready') h += banner('amber', 'fa-hourglass-half', '<p class="font-semibold">Send refused: the PDF is not ready.</p><p class="mt-0.5">' + S6.why.sendNotReady + ' It usually takes under a minute; the page updates when it is ready.</p>');
+  if (i.warnings && i.warnings.indexOf('po_reference_missing') >= 0) h += banner('amber', 'fa-triangle-exclamation', '<p class="font-semibold">PO reference missing</p><p class="mt-0.5">' + esc(i.clientName) + ' requires a purchase order reference on its invoices and none was set when this invoice was issued. It was issued anyway; only Abstract sees this warning. <a href="abstract.organisations.organisation-profile.html?org=acme" class="font-semibold underline">Set the PO reference</a></p>');
+  if (i.status === 'Disputed' && i.dispute) h += banner('red', 'fa-triangle-exclamation', '<p class="font-semibold">Disputed by ' + esc(i.dispute.byName) + (i.dispute.party === 'client' ? ' (' + esc(i.clientName) + ')' : ' (Abstract)') + ' on ' + S6.dateTime(i.dispute.at) + '</p><p class="mt-0.5">“' + esc(i.dispute.reason) + '”</p><p class="mt-1 text-xs">The whole invoice is disputed. Mark it paid once settled, or correct the weeks concerned: an adjustment rides the next run as a credit or debit note.</p>');
+  if (i.status === 'Paid') h += banner('green', 'fa-circle-check', '<p class="font-semibold">Paid on ' + S6.date(i.paidOn) + '</p><p class="mt-0.5">Reference ' + esc(i.paymentReference || '—') + ' · marked paid ' + S6.dateTime(i.paidAt) + '.</p>');
+  if (i.status === 'Credited') h += banner('slate', 'fa-rotate-left', '<p class="font-semibold">Fully credited on ' + S6.dateTime(i.creditedAt) + '</p><p class="mt-0.5">The notes raised against this invoice cover its gross total of ' + S6.money(i.grossTotal) + '. Nothing is due.</p>');
+  // KPI strip
+  h += '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">' +
+    kpi('fa-file-invoice-dollar', ['bg-blue-50', 'text-blue-600'], 'Net', S6.money(i.netTotal), i.lineCount + ' lines') +
+    kpi('fa-percent', ['bg-slate-100', 'text-slate-500'], 'VAT ' + esc(i.vatRate) + ' %', S6.money(i.vatTotal), esc(S6.VAT[i.vatTreatment])) +
+    kpi('fa-sterling-sign', ['bg-purple-50', 'text-purple-600', 'text-purple-600'], 'Gross', S6.money(i.grossTotal), 'Amount due') +
+    kpi('fa-calendar-day', i.overdue ? ['bg-red-50', 'text-red-500', 'text-red-600'] : ['bg-emerald-50', 'text-emerald-600'], 'Due', S6.date(i.dueDate), i.overdue ? 'Past its due date' : 'Issued ' + S6.date(i.issueDate)) +
+    kpi('fa-clock-rotate-left', ['bg-amber-50', 'text-amber-500', 'text-amber-600'], 'Prior periods', String(i.priorPeriodLineCount), i.priorPeriodLineCount ? 'late weeks billed here' : 'none') +
+    kpi('fa-user-clock', ['bg-orange-50', 'text-orange-500', 'text-orange-600'], 'Excluded weeks', String(i.exclusions.length), i.exclusions.length ? 'held, not billed' : 'none') + '</div>';
+  // header card
+  var run = S6.run(i.runId);
+  h += '<section class="' + C.card + '" aria-labelledby="hd-t">' + cardHead('fa-file-invoice', '<span id="hd-t">' + esc(i.invoiceNumber) + ' · ' + esc(i.clientName) + '</span>', 'Weekly · ' + S6.period(i.periodStart, i.periodEnd) + ' · issued by the run of ' + S6.date(i.issueDate), '<div class="flex items-center gap-2">' + ui.invoiceBadge(i.status) + ui.overdueFlag(i.overdue, i.dueDate) + '</div>') +
+    '<dl class="p-5 grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">' +
+    dt('Client', '<a class="font-semibold text-blue-700 hover:underline" href="abstract.organisations.organisation-profile.html?org=acme">' + esc(i.clientName) + '</a>') +
+    dt('Billed as', esc(i.orgNodeName) + ' <span class="text-xs text-slate-500">(the whole organisation; sections per unit)</span>') +
+    dt('PO reference', i.poReference ? '<span class="font-mono">' + esc(i.poReference) + '</span>' : '<span class="text-amber-700 font-semibold">None</span>') +
+    dt('Period', S6.period(i.periodStart, i.periodEnd)) + dt('Issued', S6.date(i.issueDate)) + dt('Due', S6.date(i.dueDate) + ' ' + ui.overdueFlag(i.overdue, i.dueDate)) +
+    dt('VAT', esc(S6.VAT[i.vatTreatment]) + ', ' + esc(i.vatRate) + ' %') +
+    dt('Run', run ? '<a class="text-blue-700 hover:underline" href="abstract.money.runs.html?id=' + esc(run.id) + '">' + (run.trigger === 'manual' ? 'Manual run' : 'Scheduled run') + ' of ' + S6.date(run.runDate) + '</a>' : '—') +
+    '</dl></section>';
+  // sections
+  var both = '<div class="flex flex-col xl:flex-row gap-5"><div class="flex-1 min-w-0 flex flex-col gap-4">';
+  i.sections.forEach(function (s, k) {
+    both += '<section class="' + C.card + '">' + lightHead('fa-sitemap', 'bg-blue-50 text-blue-600', esc(s.orgNodeName), 'Cost centre ' + esc(s.costCentreReference || '—') + ' · ' + s.lines.length + ' lines', '<span class="text-sm font-bold text-blue-800 s6-num">' + S6.money(s.netTotal) + '</span>') + linesTable(s, false, 's' + k) + '</section>';
+  });
+  if (!i.sections.length) both += '<section class="' + C.card + '">' + ui.block({ title: 'No lines on this invoice', body: 'Every week of the period was excluded, so the invoice carries its exclusions only, at a total of ' + S6.money(0) + '.' }) + '</section>';
+  i.priorPeriods.forEach(function (s, k) {
+    both += '<section class="' + C.card + '">' + lightHead('fa-clock-rotate-left', 'bg-amber-50 text-amber-600', 'Prior periods · ' + esc(s.orgNodeName), 'Weeks approved after their own period’s invoice, billed here · cost centre ' + esc(s.costCentreReference || '—'), '<span class="text-sm font-bold text-blue-800 s6-num">' + S6.money(s.netTotal) + '</span>') + linesTable(s, true, 'p' + k) + '</section>';
+  });
+  // totals
+  both += '<section class="' + C.card + '"><div class="px-5 py-4 flex flex-col gap-2 text-sm"><div class="flex justify-between"><span class="text-slate-500">Net</span><span class="font-semibold s6-num">' + S6.money(i.netTotal) + '</span></div><div class="flex justify-between"><span class="text-slate-500">VAT · ' + esc(S6.VAT[i.vatTreatment]) + ', ' + esc(i.vatRate) + ' % on the net total</span><span class="font-semibold s6-num">' + S6.money(i.vatTotal) + '</span></div><div class="flex justify-between border-t border-slate-200 pt-2"><span class="font-bold text-slate-900">Gross</span><span class="font-bold text-slate-900 text-base s6-num">' + S6.money(i.grossTotal) + '</span></div></div></section>';
+  // exclusions
+  both += '<section class="' + C.card + '" aria-labelledby="ex-t">' + lightHead('fa-user-clock', 'bg-orange-50 text-orange-500', '<span id="ex-t">Excluded from this invoice</span>', i.exclusions.length ? 'Weeks not billed: each carries its note on the invoice; the reason is Abstract’s alone' : 'Every week of the period was billed') +
+    (i.exclusions.length ? '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Excluded weeks"><table class="w-full text-xs"><thead><tr style="' + THEAD + '">' + ['Candidate', 'Week', 'Note on the invoice', 'Reason', 'Billed later'].map(function (x) { return '<th scope="col" class="' + C.th + ' text-left">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      i.exclusions.map(function (e) { var b = e.billedOn ? S6.invoice(e.billedOn) : null; return '<tr class="border-b border-slate-100"><td class="' + C.td + '"><span class="font-semibold text-slate-800">' + esc(e.candidateName) + '</span><span class="block text-slate-500 font-mono">' + esc(e.bookingReference) + '</span></td><td class="' + C.td + ' whitespace-nowrap">' + S6.weekEnding(e.weekStart) + '</td><td class="' + C.td + ' font-semibold text-slate-800 whitespace-nowrap">' + esc(e.note) + '</td><td class="' + C.td + '">' + ui.marker(S6.EXCLUSION[e.reasonClass], 'waiting', 'fa-hourglass-half') + '<span class="block mt-1 text-slate-600">' + esc(e.reasonDetail) + '</span></td><td class="' + C.td + ' whitespace-nowrap">' + (b ? '<a class="font-semibold text-blue-700 hover:underline" href="?id=' + esc(b.id) + '">' + esc(b.invoiceNumber) + '</a>' : '<span class="text-slate-500">Not billed yet</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</section>';
+  both += '</div>';
+  // right panel
+  both += '<div class="w-full xl:w-80 flex-shrink-0 flex flex-col gap-4">';
+  both += '<section class="' + C.card + '">' + lightHead('fa-file-pdf', 'bg-red-50 text-red-600', 'Document', 'The PDF the client receives') + '<div class="p-4 flex flex-col gap-3">' + ui.doc({ state: i.documentState, label: i.invoiceNumber + '.pdf', file: i.invoiceNumber + '.pdf', error: i.documentError, renderId: i.id }) + '<p class="text-xs text-slate-500" style="line-height:1.6">The PDF shows the client exactly what its portal shows: no source, no pay figure, no reason against a held worker.</p></div></section>';
+  var notes = i.notes || [];
+  both += '<section class="' + C.card + '">' + lightHead('fa-receipt', 'bg-purple-50 text-purple-600', 'Credit and debit notes', notes.length ? 'Raised against this invoice' : 'None raised against this invoice') +
+    (notes.length ? '<ul class="divide-y divide-slate-100">' + notes.map(function (n) { return '<li class="px-4 py-3 flex items-center justify-between gap-2"><div class="min-w-0"><a class="text-sm font-semibold text-blue-700 hover:underline font-mono" href="abstract.money.credit-debit-notes.html?id=' + esc(n.id) + '">' + esc(n.noteNumber) + '</a><div class="mt-1 flex gap-1.5 flex-wrap">' + ui.kind(n.kind) + ui.noteBadge(n.status, true) + '</div></div>' + ui.money(n.netTotal, { tone: 1 }) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+  var sbs = (i.selfBillIds || []).map(function (x) { return S6.selfBill(x); }).filter(Boolean);
+  both += '<section class="' + C.card + '">' + lightHead('fa-hand-holding-dollar', 'bg-purple-100 text-purple-600', 'Self-bills', sbs.length ? 'Carrying this invoice’s Agency-sourced weeks' : 'No Agency-sourced week on this invoice') +
+    (sbs.length ? '<ul class="divide-y divide-slate-100">' + sbs.map(function (s) { return '<li class="px-4 py-3 flex items-center justify-between gap-2"><div class="min-w-0"><a class="text-sm font-semibold text-purple-700 hover:underline font-mono" href="abstract.money.self-bill-detail.html?id=' + esc(s.id) + '">' + esc(s.selfBillNumber) + '</a><p class="text-xs text-slate-500">' + esc(s.agencyName) + '</p></div><div class="flex flex-col items-end gap-1">' + ui.selfBillBadge(s.status, true) + ui.money(s.netTotal) + '</div></li>'; }).join('') + '</ul>' : '') + '</section>';
+  var ev = [['fa-file-circle-plus', 'Generated by the ' + (run && run.trigger === 'manual' ? 'manual' : 'scheduled') + ' run', i.createdAt]];
+  if (i.sentAt) ev.push(['fa-paper-plane', 'Sent to ' + i.clientName, i.sentAt]);
+  if (i.dispute) ev.push(['fa-triangle-exclamation', 'Disputed by ' + i.dispute.byName, i.dispute.at]);
+  if (i.paidAt) ev.push(['fa-circle-check', 'Marked paid (paid on ' + S6.date(i.paidOn) + ')', i.paidAt]);
+  if (i.creditedAt) ev.push(['fa-rotate-left', 'Credited in full', i.creditedAt]);
+  both += '<section class="' + C.card + '">' + lightHead('fa-clock-rotate-left', 'bg-slate-100 text-slate-500', 'Activity', 'Every change is in the audit log') + '<ol class="p-4 flex flex-col gap-3">' + ev.map(function (e) { return '<li class="flex gap-3 text-xs"><span class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid ' + e[0] + '" aria-hidden="true"></i></span><div><p class="font-semibold text-slate-800">' + esc(e[1]) + '</p><p class="text-slate-500">' + S6.dateTime(e[2]) + '</p></div></li>'; }).join('') + '</ol></section>';
+  both += '</div></div>';
+  app.innerHTML = h + both;
+  wire(i);
+}
+function wire(i) {
+  var b;
+  if ((b = document.getElementById('btn-send'))) b.onclick = function () { send(i); };
+  if ((b = document.getElementById('btn-paid'))) b.onclick = function () { openPaid(i); };
+  if ((b = document.getElementById('btn-dispute'))) b.onclick = function () { openDispute(i); };
+  document.querySelectorAll('[data-pager] [data-s6-page]').forEach(function (x) { x.onclick = function () { page[x.closest('[data-pager]').getAttribute('data-pager')] = +x.getAttribute('data-s6-page'); draw(); }; });
+  document.querySelectorAll('[data-s6-render]').forEach(function (x) { x.onclick = function () { S6.act.render('invoice', i.id); S1.toast('Rendering ' + esc(i.invoiceNumber) + ' again.', 'info'); draw(); }; });
+}
+function refused(e) { notice = banner(e.status === 412 ? 'red' : 'amber', 'fa-circle-exclamation', '<p class="font-semibold">Refused</p><p class="mt-0.5">' + esc(e.message) + '</p>'); draw(); }
+function send(i) {
+  S1.confirm({ title: 'Send ' + i.invoiceNumber + ' to ' + i.clientName + '?', body: 'The invoice and its PDF go to ' + i.clientName + '’s invoice contacts and appear in its portal. Its status becomes Sent. A sent invoice is never changed: a correction is a credit or debit note.', cta: 'Send', icon: 'fa-paper-plane',
+    onConfirm: function () { if (state === 'conflict') { notice = null; draw(); return; } try { S6.act.send(i.id); notice = null; S1.toast(esc(i.invoiceNumber) + ' sent to ' + esc(i.clientName) + '.', 'success'); } catch (e) { return refused(e); } draw(); } });
+}
+function openPaid(i) {
+  document.getElementById('m-paid-body').textContent = i.invoiceNumber + ' · ' + S6.money(i.grossTotal) + (i.status === 'Disputed' ? '. It is disputed: marking it paid settles the dispute.' : '. Payment is received outside the system; this records it.');
+  var on = document.getElementById('p-on'), ref = document.getElementById('p-ref'); on.value = '2026-10-09'; ref.value = '';
+  ['p-on', 'p-ref'].forEach(function (x) { err(x, ''); });
+  if (state === 'validation') { on.value = '2026-10-14'; ref.value = 'BACS ACME 1410 SETTLEMENT OF THE SEPTEMBER DISPUTE'; validatePaid(); }
+  S1.openModal('m-paid');
+  document.getElementById('f-paid').onsubmit = function (e) { e.preventDefault(); if (!validatePaid()) return; S1.closeModal('m-paid'); try { S6.act.markPaid(i.id, { paidOn: on.value, reference: ref.value.trim() }); notice = null; S1.toast(esc(i.invoiceNumber) + ' marked paid.', 'success'); } catch (x) { return refused(x); } draw(); };
+}
+function err(id, msg) { var i = document.getElementById(id), e = document.getElementById(id + '-err'); e.textContent = msg; e.style.display = msg ? '' : 'none'; i.classList.toggle('border-red-400', !!msg); i.classList.toggle('bg-red-50/40', !!msg); i.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
+function validatePaid() {
+  var on = document.getElementById('p-on').value, ref = document.getElementById('p-ref').value.trim(), ok = true;
+  if (!on) { err('p-on', 'Enter the date the payment arrived.'); ok = false; } else if (on > S6.TODAY) { err('p-on', 'The payment date can’t be in the future: enter ' + S6.date(S6.TODAY) + ' or earlier.'); ok = false; } else err('p-on', '');
+  if (ref.length > 40) { err('p-ref', 'Keep the reference to 40 characters (' + ref.length + ' now).'); ok = false; } else err('p-ref', '');
+  return ok;
+}
+function openDispute(i) {
+  document.getElementById('m-dispute-body').textContent = 'The whole of ' + i.invoiceNumber + ' (' + S6.money(i.grossTotal) + ') is disputed, recorded in Abstract’s name. A single line cannot be disputed; the client sees the reason.';
+  var r = document.getElementById('d-reason'); r.value = state === 'validation' ? new Array(202).join('Hours disputed ') : ''; count(); err('d-reason', '');
+  if (state === 'validation') validateDispute();
+  S1.openModal('m-dispute');
+  r.oninput = count;
+  document.getElementById('f-dispute').onsubmit = function (e) { e.preventDefault(); if (!validateDispute()) return; S1.closeModal('m-dispute'); try { S6.act.dispute(i.id, r.value.trim()); notice = null; S1.toast(esc(i.invoiceNumber) + ' marked Disputed.', 'success'); } catch (x) { return refused(x); } draw(); };
+}
+function count() { var n = document.getElementById('d-reason').value.trim().length; var c = document.getElementById('d-reason-count'); c.textContent = n.toLocaleString('en-GB') + ' / 2,000'; c.classList.toggle('text-red-600', n > 2000); }
+function validateDispute() { var n = document.getElementById('d-reason').value.trim().length; if (!n) { err('d-reason', 'Say why the invoice is disputed.'); return false; } if (n > 2000) { err('d-reason', 'Keep the reason to 2,000 characters (' + n.toLocaleString('en-GB') + ' now).'); return false; } err('d-reason', ''); return true; }
+
+document.addEventListener('s1:state', function (e) {
+  state = e.detail.state; notice = null; page = {};
+  ['m-paid', 'm-dispute'].forEach(function (m) { var x = document.getElementById(m); if (x && !x.classList.contains('hidden')) S1.closeModal(m); });
+  draw();
+  var i = ['loading', 'error', 'denied', 'notfound'].indexOf(state) < 0 ? current() : null;
+  if (!i) return;
+  if (state === 'send') send(i);
+  if (state === 'markpaid') openPaid(i);
+  if (state === 'dispute' || state === 'validation') openDispute(i);
+});
+</script>
+<script src="slice1-kit.js"></script>
+</body>
+</html>

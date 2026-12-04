@@ -39,7 +39,7 @@ const sum = (a, f) => a.reduce((t, x) => t + (f ? f(x) : x), 0);
 const vat = p => Math.round(p * 0.2);   // vat.standard_rate_pct 20.00 on the issue date; rounding.money_mode half-up
 
 // ---------- reference data ----------
-const TOP = { 'Midlands': 'CC-MID-110', 'Northern': 'CC-NTH-210', 'London Gateway': 'CC-LGW-310' };   // CM-006 cost centres
+const TOP = { 'Midlands': 'CC-MID', 'Northern': 'CC-NTH', 'London Gateway': 'CC-LGW-03' };   // CM-006 cost centres, as slice 2's structure names them
 const TOP_ID = { 'Midlands': 'mid', 'Northern': 'nth', 'London Gateway': 'lgw' };
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -178,7 +178,7 @@ const sbLines = kofi.map(r => ({ id: 'sl-' + r.sourceLineId, bookingId: r.bookin
 const sbAdj = [{ adjustmentId: 'adj-2', bookingReference: 'BK-2210', candidateName: 'Kofi Mensah', date: '2026-10-02', weekWorkedLabel: we('2026-09-28'), payDelta: -1590, reason: ADJUSTMENTS[1].reason, settledOn: null }];
 const sbNet = sum(sbLines, l => l.lineTotal) + sum(sbAdj, a => a.payDelta);
 const SELF_BILLS = [{ id: 'sb-7', selfBillNumber: 'TFR-00007', agencyId: 'techforce', agencyName: 'TechForce Recruitment', periodStart: '2026-09-28', periodEnd: '2026-10-04',
-  issueDate: '2026-10-09', dueDate: '2026-10-23', status: 'Sent', netTotal: sbNet, vatTreatment: 'standard', vatRate: '20.00', vatTotal: vat(sbNet), grossTotal: sbNet + vat(sbNet),
+  issueDate: '2026-10-09', dueDate: '2026-11-08', status: 'Sent', netTotal: sbNet, vatTreatment: 'standard', vatRate: '20.00', vatTotal: vat(sbNet), grossTotal: sbNet + vat(sbNet),
   lineCount: sbLines.length, adjustmentLineCount: sbAdj.length, branchCount: 1, documentId: 'doc-sb-7', documentState: 'ready', runId: 'run-1009', clientInvoiceIds: ['inv-41'],
   sentAt: '2026-10-09T15:30:00', acknowledgedAt: null, acknowledgedBy: null, acknowledgedByName: null, paidAt: null, paidOn: null, paymentReference: null,
   eventVersion: 2, createdAt: '2026-10-09T11:05:40', updatedAt: '2026-10-09T15:30:00',
@@ -236,7 +236,7 @@ const ORGS = {
     vatTreatment: 'standard', paymentTermsDays: 7, cadence: 'weekly', grouping: 'organisation', poRequired: true, delivery: 'manual',
     poByUnit: [{ orgNodeId: 'acme-root', name: 'Acme Logistics', path: 'Organisation', po: 'PO-4471', inherited: false }, { orgNodeId: 'mid', name: 'Midlands', path: 'Acme Logistics', po: 'PO-4471', inherited: true },
       { orgNodeId: 'nth', name: 'Northern', path: 'Acme Logistics', po: 'PO-4471', inherited: true }, { orgNodeId: 'lgw', name: 'London Gateway', path: 'Acme Logistics', po: 'PO-5120', inherited: false }] },
-  techforce: { kind: 'agency', prefix: 'TFR', sequences: [{ scheme: 'self_bill', prefix: 'TFR', next: 8, updatedAt: '2026-10-09T11:05:40' }], vatTreatment: 'standard', paymentTermsDays: 14,
+  techforce: { kind: 'agency', prefix: 'TFR', sequences: [{ scheme: 'self_bill', prefix: 'TFR', next: 8, updatedAt: '2026-10-09T11:05:40' }], vatTreatment: 'standard', paymentTermsDays: 30,
     agreement: { inDate: true, signedOn: '2026-10-08', validFrom: '2026-10-08', validTo: '2027-10-07', previousEndedOn: '2026-10-06' } },
   nexus: { kind: 'agency', prefix: 'NXT', sequences: [{ scheme: 'self_bill', prefix: 'NXT', next: 1, updatedAt: '2026-10-01T09:00:00' }], vatTreatment: 'reverse_charge', paymentTermsDays: 14,
     agreement: { inDate: false, signedOn: '2025-09-01', validFrom: '2025-09-01', validTo: '2026-08-31', previousEndedOn: null } }

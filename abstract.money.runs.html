@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Runs · Invoicing · Abstract VMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script> window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>::-webkit-scrollbar { display: none;} * { scrollbar-width: none; }</style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#172554',
+                            50: '#EEF1FB',
+                            100: '#D4DCF5',
+                            200: '#A9B9EB',
+                            300: '#7E96E1',
+                            400: '#5373D7',
+                            500: '#2850CD',
+                            600: '#1D3FA4',
+                            700: '#162F7B',
+                            800: '#0F1F52',
+                            900: '#172554',
+                        },
+                        brand: {
+                            blue: '#1D4ED8',
+                            purple: '#5B2E91',
+                            navy: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-inter bg-slate-100 overflow-hidden text-slate-600" data-s6-page data-s1-states="default loading empty error denied large runnow runconflict running failedrun notfound">
+
+<div id="app-root" class="flex w-full" style="height: 100vh;">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-64 xl:w-72 flex-shrink-0 overflow-y-auto" style="background: linear-gradient(180deg, #0f1a3e 0%, #172554 40%, #1e1a4a 100%);">
+        
+        <div id="sidebar-logo" class="px-6 py-5 border-b border-white/10 flex justify-between items-center">
+            <img src="logo.png" alt="Abstract VMS" class="h-12 w-auto block -ml-[5px]"/>
+            <p class="text-white/40 text-sm mt-2">Admin Portal</p>
+        </div>
+
+        <nav id="sidebar-nav" class="flex-1 px-3 py-4 flex flex-col gap-1">
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2">MAIN</p>
+            <a id="nav-dashboard" href="abstract.shell.dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gauge-high text-white/40 w-4 text-center"></i>
+                <span>Admin Dashboard</span>
+            </a>
+            <a id="nav-vacancy-list" href="abstract.demand.vacancy-list.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-list-check text-white/40 w-4 text-center"></i>
+                <span>Vacancy List</span>
+            </a><a id="nav-bookings" href="abstract.bookings.bookings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-calendar-check text-white/40 w-4 text-center"></i>
+                <span>Bookings</span>
+            </a>
+            
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FULFILMENT</p>
+            <a id="nav-worker-pool" href="abstract.candidates.worker-pool.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users-gear text-white/40 w-4 text-center"></i>
+                <span>Worker Pool</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">AGENCY</p>
+            <a id="nav-agency-dashboard" href="abstract.organisations.agency-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-building-user text-white/40 w-4 text-center"></i>
+                <span>Agency Dashboard</span>
+            </a>
+            <a id="nav-approved-suppliers" href="abstract.organisations.approved-suppliers.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-circle-check text-white/40 w-4 text-center"></i>
+                <span>Approved Suppliers</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">COMPLIANCE</p>
+            <a id="nav-awr" href="abstract.awr.awr-tracking.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-hourglass-half text-white/40 w-4 text-center"></i>
+                <span>AWR Tracking</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FINANCE</p>
+            <a id="nav-timesheet" href="abstract.timesheets.timesheets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clock text-white/40 w-4 text-center"></i>
+                <span>Timesheets</span>
+            </a><a id="nav-payroll" href="abstract.timesheets.payroll.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150"><i class="fa-solid fa-money-check-dollar text-white/40 w-4 text-center" aria-hidden="true"></i><span>Payroll</span></a>
+            <a id="nav-invoicing" href="abstract.money.invoicing-self-bill.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white font-semibold text-sm transition-all duration-150" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4)); border: 1px solid rgba(255,255,255,0.15);">
+                <i class="fa-solid fa-file-invoice-dollar text-blue-400 w-4 text-center"></i>
+                <span>Invoicing / Self-Bill</span>
+                <div class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400"></div>
+            </a>
+            <a id="nav-backing-report" href="abstract.money.backing-report.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-bar text-white/40 w-4 text-center"></i>
+                <span>Abstract Backing Report</span>
+            </a>
+            <a id="nav-rate-cards" href="abstract.rates.rate-cards.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sterling-sign text-white/40 w-4 text-center"></i>
+                <span>Rate Cards</span>
+            </a>
+            <a id="nav-reports" href="abstract.reporting.reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-line text-white/40 w-4 text-center"></i>
+                <span>Reports</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETUP</p>
+            <a id="nav-org-config" href="abstract.configuration.organisation-configuration.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sliders text-white/40 w-4 text-center"></i>
+                <span>Configuration</span>
+            </a>
+            <a id="nav-system-config" href="abstract.configuration.system-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gears text-white/40 w-4 text-center"></i>
+                <span>System Configuration</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETTINGS</p>
+            <a id="nav-users" href="abstract.identity-access.users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users text-white/40 w-4 text-center"></i>
+                <span>Users</span>
+            </a>
+            <a id="nav-roles" href="abstract.identity-access.roles.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-shield text-white/40 w-4 text-center"></i>
+                <span>Roles</span>
+            </a>
+            <a id="nav-notification-templates" href="abstract.notifications.notification-templates.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-envelope-open-text text-white/40 w-4 text-center"></i>
+                <span>Notification templates</span>
+            </a>
+            <a id="nav-notification-preferences" href="abstract.notifications.notification-preferences.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-bell text-white/40 w-4 text-center"></i>
+                <span>Notification preferences</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SYSTEM</p>
+            <a id="nav-organisations" href="abstract.organisations.organisations.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sitemap text-white/40 w-4 text-center"></i>
+                <span>Organisations</span>
+            </a>
+            <a id="nav-structure-changes" href="abstract.organisations.structure-changes.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-code-pull-request text-white/40 w-4 text-center"></i>
+                <span>Structure changes</span>
+                <span id="nav-sc-count" class="ml-auto hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-navy-900 text-[11px] font-bold leading-5 text-center"></span>
+            </a>
+            <a id="nav-dsr" href="abstract.identity-access.data-subject-requests.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-lock text-white/40 w-4 text-center"></i>
+                <span>Data subject requests</span>
+            </a>
+            <a id="nav-audit-log" href="abstract.audit.audit-log.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clipboard-list text-white/40 w-4 text-center"></i>
+                <span>Audit Log</span>
+            </a>
+
+        </nav>
+
+        <div id="sidebar-footer" class="px-4 py-4 border-t border-white/10">
+            <div class="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-white/5 cursor-pointer transition-all">
+                <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border border-white/20 flex-shrink-0" alt="avatar"/>
+                <div class="flex-1 min-w-0">
+                    <a href="abstract.identity-access.my-account.html" class="block text-white text-xs font-semibold truncate hover:underline" title="My account">Sarah Mitchell</a>
+                    <p class="text-white/40 text-xs truncate">Abstract</p>
+                </div>
+                <i class="fa-solid fa-ellipsis-vertical text-white/30 text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        <!-- Top Header -->
+        <header id="header" class="flex items-center justify-between px-6 xl:px-8 py-4 bg-white border-b border-slate-200 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <button id="mobile-menu-btn" class="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors">
+                    <i class="fa-solid fa-bars text-slate-600 text-sm"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <nav class="flex items-center gap-1.5 text-xs text-slate-400" aria-label="Breadcrumb"><a href="#" class="hover:text-blue-600 transition-colors">Finance</a><i class="fa-solid fa-chevron-right text-slate-300" style="font-size: 9px;" aria-hidden="true"></i><a href="abstract.money.invoicing-self-bill.html" class="hover:text-blue-600 transition-colors">Invoicing</a><i class="fa-solid fa-chevron-right text-slate-300" style="font-size: 9px;" aria-hidden="true"></i><span id="crumb-cur" class="text-slate-700 font-semibold">Runs</span></nav>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <h1 id="page-h1" class="text-lg font-bold text-slate-900">Invoice runs</h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div data-s7-later class="hidden md:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:border-blue-300 transition-colors">
+                    <i class="fa-regular fa-calendar text-slate-400 text-xs"></i>
+                    <span class="text-xs font-medium text-slate-600">Jun 2026</span>
+                    <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                </div>
+
+                <div data-s7-later class="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 w-48 xl:w-56">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                    <input type="text" placeholder="Search invoices..." class="bg-transparent text-xs text-slate-700 placeholder-slate-400 outline-none w-full"/>
+                </div>
+
+                <button class="relative w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-regular fa-bell text-slate-600 text-sm"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                </button>
+
+                <button class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-solid fa-gear text-slate-600 text-sm"></i>
+                </button>
+
+                <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border-2 border-blue-100" alt="avatar"/>
+                    <div class="hidden xl:block">
+                        <p class="text-xs font-semibold text-slate-700">Sarah Mitchell</p>
+                        <p class="text-xs text-slate-400">Abstract</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+
+        <!-- Main Body -->
+        <main id="main" class="flex-1 overflow-y-auto bg-slate-100">
+            <!-- Action Bar (the overview's) -->
+            <div class="bg-white border-b border-slate-200 px-6 xl:px-8 py-3 flex items-center justify-between flex-wrap gap-2">
+                <a id="back-link" href="abstract.money.invoicing-self-bill.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline min-h-[36px]"><i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> <span>Invoicing</span></a>
+                <div id="run-actions" class="flex items-center gap-2 flex-wrap" data-s1-hide="loading error denied notfound"></div>
+            </div>
+            <div class="px-6 xl:px-8 py-5 flex flex-col gap-4">
+                <div data-s1-show="loading" class="flex flex-col gap-4" aria-busy="true" aria-label="Loading the runs">
+                    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div><div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-slate-100"></div><div class="flex-1 space-y-2"><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:80%"></span></div></div></div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-5 py-4" style="background: linear-gradient(135deg, #0f1a3e, #172554);"><span class="s6-skel" style="width:30%;opacity:.3"></span></div><table class="w-full"><tbody id="run-skel"></tbody></table></div>
+                    <p class="sr-only">Loading…</p>
+                </div>
+                <div data-s1-show="error" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-12 text-center" role="alert">
+                    <div class="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-triangle-exclamation text-xl" aria-hidden="true"></i></div>
+                    <h2 class="text-base font-bold text-slate-900">We couldn't load the invoice runs</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">Something went wrong on our side. Try again. If it keeps happening, quote reference <span class="font-semibold text-slate-800 tnum">ERR-S6-RUN-2C07</span> to support.</p>
+                    <button type="button" onclick="S1.setState('loading');setTimeout(function(){S1.setState('default')},700)" class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try again</button>
+                </div>
+                <div data-s1-show="denied" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-14 text-center">
+                    <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-lock text-xl" aria-hidden="true"></i></div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Error 403 · No permission</p>
+                    <h2 class="text-base font-bold text-slate-900 mt-1">You don't have access to this page</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">Invoice runs need the permission to view invoice runs. Ask an administrator if you need it.</p>
+                    <a href="abstract.shell.dashboard.html" data-s1-home class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to the dashboard</a>
+                </div>
+                <div data-s1-show="notfound" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-14 text-center">
+                    <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-file-circle-question text-xl" aria-hidden="true"></i></div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Error 404 · Not found</p>
+                    <h2 class="text-base font-bold text-slate-900 mt-1">This run doesn't exist</h2>
+                    <p class="text-sm text-slate-600 mt-1 max-w-md mx-auto">The link may be out of date. Every run is listed on the Runs page.</p>
+                    <a href="abstract.money.runs.html" class="inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 mt-5"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Runs</a>
+                </div>
+                <div id="run-app" class="flex flex-col gap-4" data-s1-hide="loading error denied notfound"></div>
+            </div>
+
+<!-- Run now (POST /invoice-runs: one client or all, behind a confirmation) -->
+<div data-s1-modal id="m-run" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)" role="dialog" aria-modal="true" aria-labelledby="m-run-t">
+    <form id="f-run" novalidate class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200">
+        <div class="flex items-start gap-3 px-6 pt-6"><div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-blue-50 text-blue-700"><i class="fa-solid fa-play" aria-hidden="true"></i></div>
+            <div class="flex-1 min-w-0"><h2 id="m-run-t" class="text-base font-bold text-slate-900">Run invoicing now?</h2><p class="text-sm text-slate-500 mt-1">The run bills each chosen client’s closed period from its approved weeks, raises any credit or debit notes, then the agencies’ self-bills. A client already invoiced for the period is left as it is.</p></div></div>
+        <fieldset class="px-6 pt-4 flex flex-col gap-2">
+            <legend class="text-xs font-semibold text-slate-700 mb-1.5">Which clients</legend>
+            <label class="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 cursor-pointer has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/40"><input type="radio" name="scope" value="all" checked class="mt-0.5"><span class="text-sm text-slate-800">Every active client whose period has closed<span class="block text-xs text-slate-500">Acme Logistics, Northgate Foods</span></span></label>
+            <label class="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 cursor-pointer has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/40"><input type="radio" name="scope" value="one" class="mt-0.5"><span class="text-sm text-slate-800 flex-1">One client
+                <select id="run-client" class="mt-1.5 w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-300"><option value="acme">Acme Logistics</option><option value="northgate">Northgate Foods</option></select></span></label>
+            <p class="text-xs text-slate-500 mt-1">Period: the week ending Sun 4 Oct 2026 (each client’s last closed period under its cadence).</p>
+        </fieldset>
+        <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+            <button type="button" onclick="S1.closeModal('m-run')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button>
+            <button type="submit" id="run-go" class="px-5 py-2 text-white rounded-lg text-sm font-semibold hover:opacity-90" style="background:linear-gradient(135deg,#1D4ED8,#5B2E91)">Run now</button>
+        </div>
+    </form>
+</div>
+        </main>
+    </div>
+</div>
+
+<!-- ===== Shared admin shell behaviour: mobile nav · toast · confirm ===== -->
+<div id="confirm-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div class="absolute inset-0" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px)" onclick="closeConfirm()"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="confirm-title"
+       class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+    <div class="flex items-start gap-3 px-6 pt-6">
+      <div id="confirm-icon" class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-red-50 text-red-600"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="flex-1">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Are you sure?</h3>
+        <p id="confirm-body" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+      <button onclick="closeConfirm()" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition-colors">Cancel</button>
+      <button id="confirm-ok" class="px-5 py-2 text-white rounded-lg text-sm font-semibold transition-opacity hover:opacity-90">Confirm</button>
+    </div>
+  </div>
+</div>
+<div id="toast-stack" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/* Mobile navigation (sidebar is hidden below lg — this is the only way to reveal it) */
+(function () {
+  var btn = document.getElementById('mobile-menu-btn'),
+      sb  = document.getElementById('sidebar');
+  if (!btn || !sb) return;
+  btn.setAttribute('aria-controls', 'sidebar');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-label', 'Open navigation');
+  var bd = document.createElement('div');
+  bd.setAttribute('aria-hidden', 'true');
+  bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:40;display:none';
+  document.body.appendChild(bd);
+  function open() {
+    sb.style.display = 'flex'; sb.style.position = 'fixed'; sb.style.top = '0';
+    sb.style.bottom = '0'; sb.style.left = '0'; sb.style.zIndex = '50';
+    bd.style.display = 'block'; btn.setAttribute('aria-expanded', 'true');
+  }
+  function close() {
+    ['display','position','top','bottom','left','zIndex'].forEach(function (p) { sb.style[p] = ''; });
+    bd.style.display = 'none'; btn.setAttribute('aria-expanded', 'false');
+  }
+  btn.addEventListener('click', function () { bd.style.display === 'block' ? close() : open(); });
+  bd.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd.style.display === 'block') close(); });
+  window.addEventListener('resize', function () { if (window.innerWidth >= 1024) close(); });
+})();
+
+/* Toast — feedback after an action */
+function toast(msg, tone) {
+  var wrap = document.getElementById('toast-stack');
+  if (!wrap) return;
+  var tones = { success: 'fa-circle-check text-emerald-500', info: 'fa-circle-info text-blue-500', danger: 'fa-circle-exclamation text-red-500' };
+  var t = document.createElement('div');
+  t.className = 'pointer-events-auto flex items-center gap-2.5 bg-white border border-slate-200 shadow-lg rounded-xl px-4 py-3 text-sm text-slate-700';
+  t.setAttribute('role', 'status');
+  t.innerHTML = '<i class="fa-solid ' + (tones[tone] || tones.success) + '"></i><span></span>';
+  t.querySelector('span').textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
+}
+
+/* Confirm — gate every destructive / irreversible action */
+var _confirmAction = null;
+function openConfirm(opts) {
+  var o = opts || {}, danger = o.tone !== 'neutral';
+  document.getElementById('confirm-title').textContent = o.title || 'Are you sure?';
+  document.getElementById('confirm-body').textContent = o.body || '';
+  var ic = document.getElementById('confirm-icon');
+  ic.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ' + (danger ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600');
+  ic.innerHTML = '<i class="fa-solid ' + (danger ? 'fa-triangle-exclamation' : 'fa-circle-question') + '"></i>';
+  var ok = document.getElementById('confirm-ok');
+  ok.textContent = o.confirmLabel || 'Confirm';
+  ok.style.background = danger ? '#DC2626' : 'linear-gradient(135deg,#1D4ED8,#5B2E91)';
+  _confirmAction = o.onConfirm || null;
+  document.getElementById('confirm-overlay').classList.remove('hidden');
+  ok.focus();
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.add('hidden'); _confirmAction = null; }
+document.addEventListener('DOMContentLoaded', function () {
+  var ok = document.getElementById('confirm-ok');
+  if (ok) ok.addEventListener('click', function () { var a = _confirmAction; closeConfirm(); if (a) a(); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('confirm-overlay').classList.contains('hidden')) closeConfirm();
+});
+</script>
+
+
+<script>
+/* Structure changes: the sidebar item carries the pending count on every page (DESIGN-SPEC §5; absent when zero) */
+var S2_PENDING_COUNT = 5;
+document.addEventListener('s1:ready', function () { var c = document.getElementById('nav-sc-count'); if (c && S2_PENDING_COUNT > 0) { c.textContent = S2_PENDING_COUNT; c.classList.remove('hidden'); c.classList.add('inline-block'); c.setAttribute('aria-label', S2_PENDING_COUNT + ' waiting'); } });
+</script>
+<script src="slice3-proto.js"></script>
+<script src="slice5-proto.js"></script>
+<script src="slice4-proto.js"></script>
+<script src="slice6-proto.js"></script>
+<script>
+/* Runs (slice 6 TSD §3.3.11 /abstract/invoicing/runs and /runs/:runId; §3.3.6; 6.5 TV-6). The next run with its held weeks,
+   the run list, a run's client and self-bill rows with outcomes and errors, Run now, the failed renders. */
+window.S1_EXTRA_LABELS = Object.assign(window.S1_EXTRA_LABELS || {}, { failedrun: 'A run with a failed client', large: 'Large data (40 runs)', empty: 'No run yet' });
+var Q = new URLSearchParams(location.search), state = 'default', RUN = Q.get('id'), notice = null, pg = 1, fresh = null;
+var C = { card: 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden', th: 'px-4 py-3 text-xs font-semibold text-slate-500 border-b border-slate-200 whitespace-nowrap text-left', td: 'px-4 py-3 text-xs text-slate-700',
+  sec: 'inline-flex items-center justify-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 rounded-lg px-3 py-2 text-xs font-semibold transition-colors min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1', pri: 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-all hover:opacity-90 shadow-sm min-h-[38px] disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1' };
+var GRAD = 'background: linear-gradient(135deg, #1D4ED8, #5B2E91);', HEAD = 'background: linear-gradient(135deg, #0f1a3e, #172554);', THEAD = 'background: linear-gradient(135deg, rgba(15,26,62,0.05), rgba(23,37,84,0.04));';
+var esc = S6.esc, ui = S6.ui;
+var CL = { issued: ['Issued', 'good', 'fa-circle-check'], nothing_due: ['Nothing due', 'neutral', 'fa-minus'], nothing_billable: ['Nothing billable', 'neutral', 'fa-minus'], skipped_not_active: ['Skipped: not active', 'neutral', 'fa-ban'], failed: ['Failed', 'bad', 'fa-circle-xmark'] };
+var SB = { issued: ['Issued', 'good', 'fa-circle-check'], nothing_due: ['Nothing due', 'neutral', 'fa-minus'], skipped_not_active: ['Skipped: not active', 'neutral', 'fa-ban'], held_agreement: ['Held: no agreement', 'waiting', 'fa-file-signature'], failed: ['Failed', 'bad', 'fa-circle-xmark'] };
+var TS = { Draft: 'neutral', Submitted: 'info', Approved: 'good', Invoiced: 'closed', Adjusted: 'closed' };
+function cardHead(icon, title, sub, right) {
+  return '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap" style="' + HEAD + '"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4));"><i class="fa-solid ' + icon + ' text-blue-300 text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><h2 class="text-sm font-bold text-white">' + title + '</h2>' + (sub ? '<p class="text-xs text-white/60">' + sub + '</p>' : '') + '</div></div>' + (right || '') + '</div>';
+}
+function lightHead(icon, tone, title, sub, right) {
+  return '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ' + tone + '"><i class="fa-solid ' + icon + ' text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><h2 class="text-sm font-bold text-slate-800">' + title + '</h2>' + (sub ? '<p class="text-xs text-slate-500">' + sub + '</p>' : '') + '</div></div>' + (right || '') + '</div>';
+}
+function kpi(icon, tone, label, value, sub) {
+  return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ' + tone[0] + '"><i class="fa-solid ' + icon + ' ' + tone[1] + ' text-sm" aria-hidden="true"></i></div>' +
+    '<div class="min-w-0"><p class="text-xs text-slate-500">' + label + '</p><p class="text-sm sm:text-base font-bold text-slate-900">' + value + '</p>' + (sub ? '<p class="text-xs ' + (tone[2] || 'text-slate-500') + ' font-medium">' + sub + '</p>' : '') + '</div></div>';
+}
+function dt(label, html) { return '<div class="min-w-0"><dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">' + label + '</dt><dd class="mt-1 text-sm text-slate-800">' + html + '</dd></div>'; }
+function banner(tone, icon, html) { var t = { red: 'border-red-200 bg-red-50 text-red-800', amber: 'border-amber-200 bg-amber-50 text-amber-900', blue: 'border-blue-200 bg-blue-50 text-blue-900', green: 'border-emerald-200 bg-emerald-50 text-emerald-900' }[tone]; return '<div role="status" class="rounded-xl border ' + t + ' px-4 py-3 flex items-start gap-3 text-sm"><i class="fa-solid ' + icon + ' mt-0.5" aria-hidden="true"></i><div class="min-w-0 flex-1">' + html + '</div></div>'; }
+function mk(map, k) { var m = map[k] || [k, 'neutral']; return ui.marker(m[0], m[1], m[2]); }
+// K65 question: a run's outcome `completed_with_failures` has no kernel word; drawn as the Job word `completed` plus a marker
+function outcome(r) { if (r.outcome === 'completed_with_failures') return '<span class="inline-flex items-center gap-1.5 flex-wrap">' + ui.jobBadge('completed', true) + ui.marker(r.counts.failed + ' failed', 'waiting', 'fa-triangle-exclamation') + '</span>'; return ui.jobBadge(r.outcome, true); }
+function trig(r) { return r.trigger === 'manual' ? 'Manual · ' + esc(r.requestedByName || '') : 'Scheduled'; }
+function invLink(id) { var i = S6.invoice(id); return i ? '<a class="whitespace-nowrap font-mono font-semibold text-blue-700 hover:underline" href="abstract.money.invoice-detail.html?id=' + esc(i.id) + '">' + esc(i.invoiceNumber) + '</a>' : ''; }
+function noteLink(id) { var n = S6.note(id); return n ? '<a class="whitespace-nowrap font-mono font-semibold text-purple-700 hover:underline" href="abstract.money.credit-debit-notes.html?id=' + esc(n.id) + '">' + esc(n.noteNumber) + '</a>' : ''; }
+function sbLink(id) { var s = S6.selfBill(id); return s ? '<a class="whitespace-nowrap font-mono font-semibold text-purple-700 hover:underline" href="abstract.money.self-bill-detail.html?id=' + esc(s.id) + '">' + esc(s.selfBillNumber) + '</a>' : ''; }
+
+function runs() {
+  if (state === 'empty') return [];
+  var r = state === 'large' ? S6.large.runs(40) : S6.runs();
+  if (state === 'running') { r = r.slice(); r.unshift(runningRun()); }
+  return r;
+}
+function runningRun() { return { id: 'run-live', trigger: 'scheduled', requestedByName: null, runDate: S6.TODAY, periodEnd: null, clientScope: null, startedAt: S6.TODAY + 'T14:00:01', completedAt: null, outcome: 'running', deadlineAt: S6.TODAY + 'T15:00:01', overdueNotifiedAt: null,
+  counts: { clients: 3, issued: 1, nothingDue: 0, nothingBillable: 0, skipped: 1, failed: 0, excludedWeeks: 2, selfBillsIssued: 0, selfBillsHeld: 0, notes: 0 },
+  clients: [{ clientId: 'acme', clientName: 'Acme Logistics', outcome: 'issued', periodEnd: '2026-10-04', clientInvoiceIds: [], noteId: null, excludedWeeks: 2, error: null }, { clientId: 'pennine', clientName: 'Pennine Distribution', outcome: 'skipped_not_active', periodEnd: null, clientInvoiceIds: [], noteId: null, excludedWeeks: 0, error: null }], selfBills: [] }; }
+function inProgress() { return state === 'running' || state === 'runconflict'; }
+
+function actions() {
+  var busy = inProgress();
+  return '<span class="inline-flex flex-col items-end gap-1"><button type="button" id="btn-run" class="' + C.pri + '" style="' + GRAD + '"' + (busy && state === 'running' ? ' disabled aria-describedby="run-why"' : '') + '><i class="fa-solid fa-play" aria-hidden="true"></i> Run now</button>' + (busy && state === 'running' ? '<span id="run-why" class="text-xs text-slate-500">Run now is available once the run in progress finishes.</span>' : '') + '</span>';
+}
+
+function listView() {
+  var all = runs(), size = 20, view = all.slice((pg - 1) * size, pg * size), nx = S6.nextRun(), held = nx.clients.reduce(function (t, c) { return t + c.heldWeeks.length; }, 0), fr = state === 'empty' ? [] : S6.failedRenders(), last = all[0];
+  var h = '';
+  if (notice) h += notice;
+  if (state === 'running') h += banner('blue', 'fa-spinner fa-spin', '<p class="font-semibold">A run is in progress</p><p class="mt-0.5">Started ' + S6.dateTime(all[0].startedAt) + '. If it has not finished by ' + S6.dateTime(all[0].deadlineAt) + ', Abstract’s invoicing staff are alerted.</p>');
+  h += '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">' +
+    kpi('fa-calendar-day', ['bg-blue-50', 'text-blue-600', 'text-blue-600'], 'Next run', 'Wed 14 Oct, 14:00', 'every Wednesday') +
+    kpi('fa-play', ['bg-emerald-50', 'text-emerald-600'], 'Last run', last ? S6.date(last.runDate) : '—', last ? (last.outcome === 'running' ? 'in progress' : trig(last)) : 'none yet') +
+    kpi('fa-file-invoice-dollar', ['bg-purple-50', 'text-purple-600'], 'Invoices issued', String(all.reduce(function (t, r) { return t + r.counts.issued; }, 0)), 'by these runs') +
+    kpi('fa-user-clock', ['bg-amber-50', 'text-amber-500', 'text-amber-600'], 'Held weeks', String(state === 'empty' ? 0 : held), 'for the next run') +
+    kpi('fa-file-circle-exclamation', fr.length ? ['bg-red-50', 'text-red-500', 'text-red-600'] : ['bg-slate-100', 'text-slate-500'], 'Failed renders', String(fr.length), fr.length ? 'need rendering again' : 'none') + '</div>';
+  h += '<div class="flex flex-col xl:flex-row gap-5"><div class="flex-1 min-w-0 flex flex-col gap-4">';
+  // next run
+  h += '<section class="' + C.card + '" aria-labelledby="nx-t">' + cardHead('fa-calendar-check', '<span id="nx-t">Next run · Wednesday 14 Oct 2026, 14:00</span>', 'The clients whose period closes before then, and the weeks that will not be billed') +
+    '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Clients due at the next run"><table class="w-full text-xs"><thead><tr style="' + THEAD + '">' + ['Client', 'Cadence', 'Period ends', 'Weeks due', 'Held weeks'].map(function (x) { return '<th scope="col" class="' + C.th + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    nx.clients.map(function (c) { return '<tr class="border-b border-slate-100"><td class="' + C.td + ' font-semibold text-slate-800">' + esc(c.clientName) + '</td><td class="' + C.td + ' capitalize">' + esc(c.cadence) + '</td><td class="' + C.td + '">' + S6.date(c.periodEnd) + '</td><td class="' + C.td + ' s6-num">' + c.weeksDue + '</td><td class="' + C.td + ' s6-num">' + (c.heldWeeks.length ? '<span class="font-semibold text-amber-700">' + c.heldWeeks.length + '</span>' : '0') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<div class="px-5 pt-4 pb-1"><h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Held weeks</h3></div>' +
+    '<ul class="divide-y divide-slate-100">' + nx.clients.reduce(function (a, c) { return a.concat(c.heldWeeks.map(function (w) { return { c: c, w: w }; })); }, []).map(function (x) {
+      return '<li class="px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"><div class="min-w-0 sm:w-56 flex-shrink-0"><p class="text-sm font-semibold text-slate-800">' + esc(x.w.candidateName) + ' <span class="font-mono text-xs text-slate-500">' + esc(x.w.bookingReference) + '</span></p><p class="text-xs text-slate-500">' + esc(x.c.clientName) + ' · ' + S6.weekEnding(x.w.weekStart) + '</p></div>' +
+        '<div class="flex items-center gap-2 flex-wrap">' + ui.marker(x.w.status, TS[x.w.status]) + x.w.reasons.map(function (r) { return '<span class="inline-flex items-center gap-1.5 text-xs text-amber-800"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>' + esc(r.label) + '</span>'; }).join('') + '</div>' +
+        '<a class="sm:ml-auto text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap" href="abstract.timesheets.timesheets.html">Open the week</a></li>';
+    }).join('') + '</ul>' +
+    '<div class="px-5 py-3 border-t border-slate-100 bg-amber-50/50 text-xs text-amber-900 flex items-center gap-2 flex-wrap"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>' + nx.pendingPricingDays + ' days wait for manual pricing; their weeks are held until priced. <a class="font-semibold text-blue-700 hover:underline" href="abstract.timesheets.pending-pricing.html">Price them</a></div></section>';
+  // run list
+  h += '<section class="' + C.card + '" aria-labelledby="rl-t">' + lightHead('fa-list-check', 'bg-blue-50 text-blue-600', '<span id="rl-t">Runs</span>', all.length ? all.length + ' runs, newest first' : 'No run yet');
+  if (!all.length) h += ui.block({ icon: 'fa-calendar-check', title: 'No invoices yet — the first run is Wed 14 Oct 2026, 14:00', body: 'Runs appear here as they happen: the scheduled run every Wednesday at 14:00, and any you start with Run now.' });
+  else h += '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Invoice runs"><table class="w-full text-xs"><caption class="sr-only">Invoice runs</caption><thead><tr style="' + THEAD + '">' + ['Run', 'Trigger', 'Period', 'Outcome', 'Invoices', 'Nothing due · billable', 'Skipped', 'Failed', 'Excluded weeks', 'Self-bills', 'Notes'].map(function (x) { return '<th scope="col" class="' + C.th + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    view.map(function (r) { var c = r.counts, isNew = fresh && r.id === fresh;
+      return '<tr class="border-b border-slate-100 hover:bg-blue-50/20' + (isNew ? ' bg-blue-50/60' : '') + '"><td class="' + C.td + ' whitespace-nowrap">' + (r.id.indexOf('lrun-') === 0 || r.id === 'run-live' ? '<span class="font-semibold text-slate-800">' + S6.date(r.runDate) + '</span>' : '<a class="font-semibold text-blue-700 hover:underline" href="?id=' + esc(r.id) + '">' + S6.date(r.runDate) + '</a>') + '<span class="block text-slate-500">' + String(r.startedAt).slice(11, 16) + (isNew ? ' · just now' : '') + '</span></td>' +
+        '<td class="' + C.td + ' whitespace-nowrap">' + trig(r) + '</td><td class="' + C.td + ' whitespace-nowrap">' + (r.periodEnd ? 'to ' + S6.date(r.periodEnd) : 'Each client’s') + '</td><td class="' + C.td + '">' + outcome(r) + '</td>' +
+        '<td class="' + C.td + ' s6-num">' + c.issued + '</td><td class="' + C.td + ' s6-num">' + c.nothingDue + ' · ' + c.nothingBillable + '</td><td class="' + C.td + ' s6-num">' + c.skipped + '</td><td class="' + C.td + ' s6-num' + (c.failed ? ' font-bold text-red-700' : '') + '">' + c.failed + '</td><td class="' + C.td + ' s6-num">' + c.excludedWeeks + '</td>' +
+        '<td class="' + C.td + ' whitespace-nowrap">' + c.selfBillsIssued + ' issued' + (c.selfBillsHeld ? ' · <span class="font-semibold text-amber-700">' + c.selfBillsHeld + ' held</span>' : '') + '</td><td class="' + C.td + ' s6-num">' + c.notes + '</td></tr>'; }).join('') + '</tbody></table></div>' + (all.length > size ? '<div data-pager>' + ui.pager(all.length, pg, size) + '</div>' : '');
+  h += '</section></div>';
+  // right panel
+  h += '<div class="w-full xl:w-80 flex-shrink-0 flex flex-col gap-4">';
+  h += '<section class="' + C.card + '" aria-labelledby="fr-t">' + lightHead('fa-file-circle-exclamation', fr.length ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500', '<span id="fr-t">Failed renders</span>', fr.length ? 'Documents whose PDF did not render; they cannot be sent until it does' : 'Every document has rendered') +
+    (fr.length ? '<ul class="divide-y divide-slate-100">' + fr.map(function (f) { return '<li class="px-4 py-3"><div class="flex items-center justify-between gap-2"><a class="text-sm font-semibold font-mono text-blue-700 hover:underline" href="' + esc(f.href) + '">' + esc(f.number) + '</a>' + ui.marker(f.kind, 'neutral') + '</div><p class="text-xs text-red-700 mt-1" style="line-height:1.6">' + esc(f.error || 'The renderer gave no reason.') + '</p><button type="button" data-render="' + esc(f.id) + '" data-kind="' + (f.kind === 'Invoice' ? 'invoice' : f.kind === 'Self-bill' ? 'selfbill' : 'note') + '" class="' + C.sec + ' mt-2"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Render again</button></li>'; }).join('') + '</ul>' : '') + '</section>';
+  h += '<section class="' + C.card + '"><div class="px-4 py-3 border-b border-slate-100"><h2 class="text-xs font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-circle-info text-blue-500 text-xs" aria-hidden="true"></i>How the run works</h2></div><ul class="p-4 flex flex-col gap-2 text-xs text-slate-600" style="line-height:1.6">' +
+    '<li>Every Wednesday at 14:00 the run bills each active client whose period has closed: an invoice per client and period, from its approved, unheld weeks.</li><li>A week not approved, or held, is left off with “Held — under dispute” against the worker; it is billed by a later run as a prior-period line.</li><li>Then each agency’s self-bill, from the Agency-sourced weeks invoiced; none without a signed agreement in date.</li><li>A run not finished within 60 minutes alerts Abstract’s invoicing staff.</li></ul></section>';
+  h += '</div></div>';
+  return h;
+}
+
+function detailView(r) {
+  var c = r.counts, h = '';
+  if (notice) h += notice;
+  h += '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">' +
+    kpi('fa-file-invoice-dollar', ['bg-blue-50', 'text-blue-600'], 'Invoices issued', String(c.issued), c.clients + ' clients considered') +
+    kpi('fa-minus', ['bg-slate-100', 'text-slate-500'], 'Nothing due · billable', c.nothingDue + ' · ' + c.nothingBillable, 'no invoice needed') +
+    kpi('fa-circle-xmark', c.failed ? ['bg-red-50', 'text-red-500', 'text-red-600'] : ['bg-slate-100', 'text-slate-500'], 'Failed', String(c.failed), c.failed ? 'caught up by the next run' : 'none') +
+    kpi('fa-user-clock', ['bg-amber-50', 'text-amber-500'], 'Excluded weeks', String(c.excludedWeeks), 'held, not billed') +
+    kpi('fa-hand-holding-dollar', ['bg-purple-50', 'text-purple-600'], 'Self-bills', c.selfBillsIssued + ' issued', c.selfBillsHeld ? c.selfBillsHeld + ' held' : 'none held') +
+    kpi('fa-receipt', ['bg-purple-50', 'text-purple-600'], 'Notes raised', String(c.notes), 'credit or debit') + '</div>';
+  h += '<section class="' + C.card + '" aria-labelledby="rd-t">' + cardHead('fa-play', '<span id="rd-t">' + (r.trigger === 'manual' ? 'Manual run' : 'Scheduled run') + ' of ' + S6.date(r.runDate) + '</span>', r.trigger === 'manual' ? 'Started by ' + esc(r.requestedByName) + (r.clientScope ? ' for one client' : ' for every client') : 'Started by the schedule', outcome(r)) +
+    '<dl class="p-5 grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">' + dt('Trigger', trig(r)) + dt('Period', r.periodEnd ? 'Ending ' + S6.date(r.periodEnd) : 'Each client’s closed period') +
+    dt('Started', S6.dateTime(r.startedAt)) + dt('Finished', r.completedAt ? S6.dateTime(r.completedAt) : 'Not yet') + dt('Deadline', S6.dateTime(r.deadlineAt) + (r.overdueNotifiedAt ? ' · overdue alert sent' : '')) + dt('Clients', r.clientScope ? 'One: ' + esc((r.clients[0] || {}).clientName || '') : 'Every active client') + '</dl></section>';
+  h += '<section class="' + C.card + '" aria-labelledby="rc-t">' + lightHead('fa-building', 'bg-blue-50 text-blue-600', '<span id="rc-t">Clients</span>', 'One transaction per client: a failure rolls that client back and the run continues') +
+    '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Clients in this run"><table class="w-full text-xs"><thead><tr style="' + THEAD + '">' + ['Client', 'Period ends', 'Outcome', 'Invoice', 'Note', 'Excluded weeks', 'Error'].map(function (x) { return '<th scope="col" class="' + C.th + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    r.clients.map(function (x) { return '<tr class="border-b border-slate-100 align-top"><td class="' + C.td + ' font-semibold text-slate-800 whitespace-nowrap">' + esc(x.clientName) + '</td><td class="' + C.td + ' whitespace-nowrap">' + (x.periodEnd ? S6.date(x.periodEnd) : '—') + '</td><td class="' + C.td + '">' + mk(CL, x.outcome) + '</td><td class="' + C.td + '">' + (x.clientInvoiceIds.map(invLink).join(' ') || '—') + '</td><td class="' + C.td + '">' + (x.noteId ? noteLink(x.noteId) : '—') + '</td><td class="' + C.td + ' s6-num">' + x.excludedWeeks + '</td><td class="' + C.td + (x.error ? ' text-red-700' : ' text-slate-400') + '" style="min-width:220px">' + (x.error ? esc(x.error) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+  h += '<section class="' + C.card + '" aria-labelledby="rs-t">' + lightHead('fa-hand-holding-dollar', 'bg-purple-100 text-purple-600', '<span id="rs-t">Self-bills</span>', 'After every client: one per agency and period, from the Agency-sourced weeks invoiced') +
+    (r.selfBills.length ? '<div class="overflow-x-auto" role="region" tabindex="0" aria-label="Agencies in this run"><table class="w-full text-xs"><thead><tr style="' + THEAD + '">' + ['Agency', 'Outcome', 'Self-bill', 'Error'].map(function (x) { return '<th scope="col" class="' + C.th + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      r.selfBills.map(function (x) { return '<tr class="border-b border-slate-100 align-top"><td class="' + C.td + ' font-semibold text-slate-800 whitespace-nowrap">' + esc(x.agencyName) + '</td><td class="' + C.td + '">' + mk(SB, x.outcome) + '</td><td class="' + C.td + '">' + (x.agencySelfBillId ? sbLink(x.agencySelfBillId) : '—') + '</td><td class="' + C.td + (x.error ? ' text-amber-800' : ' text-slate-400') + '" style="min-width:220px">' + (x.error ? esc(x.error) + (x.outcome === 'held_agreement' ? ' <a class="font-semibold text-blue-700 hover:underline" href="abstract.organisations.organisation-profile.html?org=' + esc(x.agencyId) + '">Agreement</a>' : '') : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' : ui.block({ icon: 'fa-hourglass-half', title: 'Self-bills follow the clients', body: 'This run has not reached its self-bill phase yet.' })) + '</section>';
+  return h;
+}
+
+function draw() {
+  var app = document.getElementById('run-app'), acts = document.getElementById('run-actions'), back = document.getElementById('back-link');
+  document.getElementById('run-skel').innerHTML = ui.skelRows(5, 7);
+  if (['loading', 'error', 'denied', 'notfound'].indexOf(state) >= 0) { app.innerHTML = ''; acts.innerHTML = ''; return; }
+  var id = state === 'failedrun' ? 'run-0930' : RUN;
+  if (id) {
+    var r = S6.run(id);
+    if (!r) { S1.setState('notfound'); return; }
+    back.setAttribute('href', 'abstract.money.runs.html'); back.querySelector('span').textContent = 'Runs';
+    document.getElementById('page-h1').textContent = (r.trigger === 'manual' ? 'Manual run' : 'Run') + ' of ' + S6.date(r.runDate);
+    document.getElementById('crumb-cur').innerHTML = '<a href="abstract.money.runs.html" class="hover:text-blue-600">Runs</a><i class="fa-solid fa-chevron-right text-slate-300 mx-1.5" style="font-size:9px" aria-hidden="true"></i>' + S6.date(r.runDate);
+    acts.innerHTML = ''; app.innerHTML = detailView(r);
+  } else {
+    acts.innerHTML = actions(); app.innerHTML = listView();
+  }
+  wire();
+}
+function wire() {
+  var b = document.getElementById('btn-run'); if (b) b.onclick = openRun;
+  document.querySelectorAll('[data-pager] [data-s6-page]').forEach(function (x) { x.onclick = function () { pg = +x.getAttribute('data-s6-page'); draw(); }; });
+  document.querySelectorAll('[data-render]').forEach(function (x) { x.onclick = function () { S6.act.render(x.getAttribute('data-kind'), x.getAttribute('data-render')); S1.toast('Rendered again: the PDF is ready to send.', 'success'); draw(); }; });
+}
+function openRun() {
+  S1.openModal('m-run');
+  document.getElementById('f-run').onsubmit = function (e) {
+    e.preventDefault(); S1.closeModal('m-run');
+    var one = document.querySelector('input[name="scope"]:checked').value === 'one', cid = one ? document.getElementById('run-client').value : null;
+    if (inProgress()) { notice = banner('red', 'fa-circle-exclamation', '<p class="font-semibold">Run refused: a run is already in progress</p><p class="mt-0.5">The run that started at 14:00 must finish first. Try again once it has; its outcome appears in the list.</p>'); draw(); return; }
+    try { var r = S6.act.runNow({ clientId: cid }); fresh = r.id; notice = banner('green', 'fa-circle-check', '<p class="font-semibold">Run completed</p><p class="mt-0.5">' + r.counts.clients + (r.counts.clients === 1 ? ' client' : ' clients') + ' considered: ' + r.counts.issued + ' invoices issued, ' + r.counts.nothingDue + ' had nothing due' + (r.counts.skipped ? ', ' + r.counts.skipped + ' skipped (not active)' : '') + '. <a class="font-semibold underline" href="?id=' + esc(r.id) + '">Open the run</a></p>'); S1.toast('Run completed.', 'success'); }
+    catch (x) { notice = banner('red', 'fa-circle-exclamation', '<p class="font-semibold">Run refused</p><p class="mt-0.5">' + esc(x.message) + '</p>'); }
+    draw();
+  };
+}
+document.addEventListener('s1:state', function (e) {
+  state = e.detail.state; notice = null; pg = 1;
+  var m = document.getElementById('m-run'); if (m && !m.classList.contains('hidden')) S1.closeModal('m-run');
+  draw();
+  if (state === 'runnow' || state === 'runconflict') openRun();
+});
+</script>
+<script src="slice1-kit.js"></script>
+</body>
+</html>

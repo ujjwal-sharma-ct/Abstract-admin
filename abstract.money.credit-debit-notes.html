@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit and debit notes · Abstract</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script> window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-3.1.1.min.js"></script>
+    <style>::-webkit-scrollbar { display: none;} * { scrollbar-width: none; }</style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#172554',
+                            50: '#EEF1FB',
+                            100: '#D4DCF5',
+                            200: '#A9B9EB',
+                            300: '#7E96E1',
+                            400: '#5373D7',
+                            500: '#2850CD',
+                            600: '#1D3FA4',
+                            700: '#162F7B',
+                            800: '#0F1F52',
+                            900: '#172554',
+                        },
+                        brand: {
+                            blue: '#1D4ED8',
+                            purple: '#5B2E91',
+                            navy: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<!-- Abstract's credit and debit notes (slice 6 design pass, 2026-12-04; TSD §3.3.11 /abstract/invoicing/notes and
+     /notes/:noteId): the list, and a note's detail with its lines, the invoices it adjusts, the PDF and Send. Drawn in the
+     Invoicing pages' idiom (abstract.money.invoicing-self-bill.html's shell, cards, gradient headers and tables). -->
+<body class="font-inter bg-slate-100 overflow-hidden" data-s6-page data-s1-states="default loading empty error denied large notfound rendering renderfailed send notready">
+
+<div id="app-root" class="flex w-full" style="height: 100vh;">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-64 xl:w-72 flex-shrink-0 overflow-y-auto" style="background: linear-gradient(180deg, #0f1a3e 0%, #172554 40%, #1e1a4a 100%);">
+        
+        <div id="sidebar-logo" class="px-6 py-5 border-b border-white/10 flex justify-between items-center">
+            <img src="logo.png" alt="Abstract VMS" class="h-12 w-auto block -ml-[5px]"/>
+            <p class="text-white/40 text-sm mt-2">Admin Portal</p>
+        </div>
+
+        <nav id="sidebar-nav" class="flex-1 px-3 py-4 flex flex-col gap-1">
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2">MAIN</p>
+            <a id="nav-dashboard" href="abstract.shell.dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gauge-high text-white/40 w-4 text-center"></i>
+                <span>Admin Dashboard</span>
+            </a>
+            <a id="nav-vacancy-list" href="abstract.demand.vacancy-list.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-list-check text-white/40 w-4 text-center"></i>
+                <span>Vacancy List</span>
+            </a><a id="nav-bookings" href="abstract.bookings.bookings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-calendar-check text-white/40 w-4 text-center"></i>
+                <span>Bookings</span>
+            </a>
+            
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FULFILMENT</p>
+            <a id="nav-worker-pool" href="abstract.candidates.worker-pool.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users-gear text-white/40 w-4 text-center"></i>
+                <span>Worker Pool</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">AGENCY</p>
+            <a id="nav-agency-dashboard" href="abstract.organisations.agency-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-building-user text-white/40 w-4 text-center"></i>
+                <span>Agency Dashboard</span>
+            </a>
+            <a id="nav-approved-suppliers" href="abstract.organisations.approved-suppliers.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-circle-check text-white/40 w-4 text-center"></i>
+                <span>Approved Suppliers</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">COMPLIANCE</p>
+            <a id="nav-awr" href="abstract.awr.awr-tracking.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-hourglass-half text-white/40 w-4 text-center"></i>
+                <span>AWR Tracking</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">FINANCE</p>
+            <a id="nav-timesheet" href="abstract.timesheets.timesheets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clock text-white/40 w-4 text-center"></i>
+                <span>Timesheets</span>
+            </a><a id="nav-payroll" href="abstract.timesheets.payroll.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150"><i class="fa-solid fa-money-check-dollar text-white/40 w-4 text-center" aria-hidden="true"></i><span>Payroll</span></a>
+            <a id="nav-invoicing" href="abstract.money.invoicing-self-bill.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white font-semibold text-sm transition-all duration-150" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4)); border: 1px solid rgba(255,255,255,0.15);">
+                <i class="fa-solid fa-file-invoice-dollar text-blue-400 w-4 text-center"></i>
+                <span>Invoicing / Self-Bill</span>
+                <div class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400"></div>
+            </a>
+            <a id="nav-backing-report" href="abstract.money.backing-report.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-bar text-white/40 w-4 text-center"></i>
+                <span>Abstract Backing Report</span>
+            </a>
+            <a id="nav-rate-cards" href="abstract.rates.rate-cards.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sterling-sign text-white/40 w-4 text-center"></i>
+                <span>Rate Cards</span>
+            </a>
+            <a id="nav-reports" href="abstract.reporting.reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-chart-line text-white/40 w-4 text-center"></i>
+                <span>Reports</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETUP</p>
+            <a id="nav-org-config" href="abstract.configuration.organisation-configuration.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sliders text-white/40 w-4 text-center"></i>
+                <span>Configuration</span>
+            </a>
+            <a id="nav-system-config" href="abstract.configuration.system-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-gears text-white/40 w-4 text-center"></i>
+                <span>System Configuration</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SETTINGS</p>
+            <a id="nav-users" href="abstract.identity-access.users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-users text-white/40 w-4 text-center"></i>
+                <span>Users</span>
+            </a>
+            <a id="nav-roles" href="abstract.identity-access.roles.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-shield text-white/40 w-4 text-center"></i>
+                <span>Roles</span>
+            </a>
+            <a id="nav-notification-templates" href="abstract.notifications.notification-templates.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-envelope-open-text text-white/40 w-4 text-center"></i>
+                <span>Notification templates</span>
+            </a>
+            <a id="nav-notification-preferences" href="abstract.notifications.notification-preferences.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-bell text-white/40 w-4 text-center"></i>
+                <span>Notification preferences</span>
+            </a>
+
+            <p class="text-white/30 text-xs font-semibold uppercase tracking-widest px-3 mb-2 mt-4">SYSTEM</p>
+            <a id="nav-organisations" href="abstract.organisations.organisations.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-sitemap text-white/40 w-4 text-center"></i>
+                <span>Organisations</span>
+            </a>
+            <a id="nav-structure-changes" href="abstract.organisations.structure-changes.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-code-pull-request text-white/40 w-4 text-center"></i>
+                <span>Structure changes</span>
+                <span id="nav-sc-count" class="ml-auto hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-navy-900 text-[11px] font-bold leading-5 text-center"></span>
+            </a>
+            <a id="nav-dsr" href="abstract.identity-access.data-subject-requests.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-user-lock text-white/40 w-4 text-center"></i>
+                <span>Data subject requests</span>
+            </a>
+            <a id="nav-audit-log" href="abstract.audit.audit-log.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/8 text-sm transition-all duration-150">
+                <i class="fa-solid fa-clipboard-list text-white/40 w-4 text-center"></i>
+                <span>Audit Log</span>
+            </a>
+
+        </nav>
+
+        <div id="sidebar-footer" class="px-4 py-4 border-t border-white/10">
+            <div class="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-white/5 cursor-pointer transition-all">
+                <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border border-white/20 flex-shrink-0" alt="avatar"/>
+                <div class="flex-1 min-w-0">
+                    <a href="abstract.identity-access.my-account.html" class="block text-white text-xs font-semibold truncate hover:underline" title="My account">Sarah Mitchell</a>
+                    <p class="text-white/40 text-xs truncate">Abstract</p>
+                </div>
+                <i class="fa-solid fa-ellipsis-vertical text-white/30 text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        <!-- Top Header -->
+        <header id="header" class="flex items-center justify-between px-6 xl:px-8 py-4 bg-white border-b border-slate-200 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <button id="mobile-menu-btn" class="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors">
+                    <i class="fa-solid fa-bars text-slate-600 text-sm"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <nav class="flex items-center gap-1.5 text-xs text-slate-400">
+                                <a href="abstract.money.invoicing-self-bill.html" class="hover:text-blue-600 transition-colors">Invoicing</a>
+                                <i class="fa-solid fa-chevron-right text-slate-300" style="font-size: 9px;"></i>
+                                <span id="s6-crumb" class="text-slate-700 font-semibold">Credit and debit notes</span>
+                            </nav>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <h1 id="s6-h1" class="text-base sm:text-lg font-bold text-slate-900 whitespace-nowrap">Credit and debit notes</h1>
+                            <span id="s6-h1-badge" class="flex items-center gap-1"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+
+                <div class="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 w-48 xl:w-56">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                    <input type="text" placeholder="Search…" class="bg-transparent text-xs text-slate-700 placeholder-slate-400 outline-none w-full"/>
+                </div>
+
+                <button class="relative w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-regular fa-bell text-slate-600 text-sm"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                </button>
+
+                <button class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
+                    <i class="fa-solid fa-gear text-slate-600 text-sm"></i>
+                </button>
+
+                <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg" class="w-8 h-8 rounded-full object-cover border-2 border-blue-100" alt="avatar"/>
+                    <div class="hidden xl:block">
+                        <p class="text-xs font-semibold text-slate-700">Sarah Mitchell</p>
+                        <p class="text-xs text-slate-400">Abstract</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+        <main id="s6-main" class="flex-1 overflow-y-auto bg-slate-100">
+
+            <div id="n-bar" class="bg-white border-b border-slate-200 px-6 xl:px-8 py-3 flex items-center justify-between flex-wrap gap-2 min-h-[57px]">
+                <a id="n-back" href="abstract.money.credit-debit-notes.html" class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"><i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Credit and debit notes</a>
+                <div id="n-actions" class="flex items-center gap-2 flex-wrap"></div>
+            </div>
+            <div id="s6-banner-slot" class="px-6 xl:px-8 pt-5 empty:hidden"></div>
+            <div id="s6-body" class="px-6 xl:px-8 py-5 flex flex-col gap-4"></div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ===== Shared admin shell behaviour: mobile nav · toast · confirm ===== -->
+<div id="confirm-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+  <div class="absolute inset-0" style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px)" onclick="closeConfirm()"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="confirm-title"
+       class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">
+    <div class="flex items-start gap-3 px-6 pt-6">
+      <div id="confirm-icon" class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-red-50 text-red-600"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="flex-1">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Are you sure?</h3>
+        <p id="confirm-body" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+      <button onclick="closeConfirm()" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition-colors">Cancel</button>
+      <button id="confirm-ok" class="px-5 py-2 text-white rounded-lg text-sm font-semibold transition-opacity hover:opacity-90">Confirm</button>
+    </div>
+  </div>
+</div>
+<div id="toast-stack" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/* Mobile navigation (sidebar is hidden below lg — this is the only way to reveal it) */
+(function () {
+  var btn = document.getElementById('mobile-menu-btn'),
+      sb  = document.getElementById('sidebar');
+  if (!btn || !sb) return;
+  btn.setAttribute('aria-controls', 'sidebar');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-label', 'Open navigation');
+  var bd = document.createElement('div');
+  bd.setAttribute('aria-hidden', 'true');
+  bd.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:40;display:none';
+  document.body.appendChild(bd);
+  function open() {
+    sb.style.display = 'flex'; sb.style.position = 'fixed'; sb.style.top = '0';
+    sb.style.bottom = '0'; sb.style.left = '0'; sb.style.zIndex = '50';
+    bd.style.display = 'block'; btn.setAttribute('aria-expanded', 'true');
+  }
+  function close() {
+    ['display','position','top','bottom','left','zIndex'].forEach(function (p) { sb.style[p] = ''; });
+    bd.style.display = 'none'; btn.setAttribute('aria-expanded', 'false');
+  }
+  btn.addEventListener('click', function () { bd.style.display === 'block' ? close() : open(); });
+  bd.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd.style.display === 'block') close(); });
+  window.addEventListener('resize', function () { if (window.innerWidth >= 1024) close(); });
+})();
+
+/* Toast — feedback after an action */
+function toast(msg, tone) {
+  var wrap = document.getElementById('toast-stack');
+  if (!wrap) return;
+  var tones = { success: 'fa-circle-check text-emerald-500', info: 'fa-circle-info text-blue-500', danger: 'fa-circle-exclamation text-red-500' };
+  var t = document.createElement('div');
+  t.className = 'pointer-events-auto flex items-center gap-2.5 bg-white border border-slate-200 shadow-lg rounded-xl px-4 py-3 text-sm text-slate-700';
+  t.setAttribute('role', 'status');
+  t.innerHTML = '<i class="fa-solid ' + (tones[tone] || tones.success) + '"></i><span></span>';
+  t.querySelector('span').textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function(){ t.remove(); }, 300); }, 3200);
+}
+
+/* Confirm — gate every destructive / irreversible action */
+var _confirmAction = null;
+function openConfirm(opts) {
+  var o = opts || {}, danger = o.tone !== 'neutral';
+  document.getElementById('confirm-title').textContent = o.title || 'Are you sure?';
+  document.getElementById('confirm-body').textContent = o.body || '';
+  var ic = document.getElementById('confirm-icon');
+  ic.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ' + (danger ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600');
+  ic.innerHTML = '<i class="fa-solid ' + (danger ? 'fa-triangle-exclamation' : 'fa-circle-question') + '"></i>';
+  var ok = document.getElementById('confirm-ok');
+  ok.textContent = o.confirmLabel || 'Confirm';
+  ok.style.background = danger ? '#DC2626' : 'linear-gradient(135deg,#1D4ED8,#5B2E91)';
+  _confirmAction = o.onConfirm || null;
+  document.getElementById('confirm-overlay').classList.remove('hidden');
+  ok.focus();
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.add('hidden'); _confirmAction = null; }
+document.addEventListener('DOMContentLoaded', function () {
+  var ok = document.getElementById('confirm-ok');
+  if (ok) ok.addEventListener('click', function () { var a = _confirmAction; closeConfirm(); if (a) a(); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('confirm-overlay').classList.contains('hidden')) closeConfirm();
+});
+</script>
+<script>
+/* Structure changes: the sidebar item carries the pending count on every page (DESIGN-SPEC §5; absent when zero) */
+var S2_PENDING_COUNT = 5;
+document.addEventListener('s1:ready', function () { var c = document.getElementById('nav-sc-count'); if (c && S2_PENDING_COUNT > 0) { c.textContent = S2_PENDING_COUNT; c.classList.remove('hidden'); c.classList.add('inline-block'); c.setAttribute('aria-label', S2_PENDING_COUNT + ' waiting'); } });
+</script>
+<script src="slice3-proto.js"></script>
+<script src="slice5-proto.js"></script>
+<script src="slice4-proto.js"></script>
+<script src="slice6-proto.js"></script>
+<script>
+/* Slice 6 design pass, 2026-12-04: Abstract credit/debit notes, list and detail (TSD §3.3.11 /abstract/invoicing/notes, /notes/:noteId; 6.5 TV-7). States: default loading empty error denied large notfound rendering renderfailed send notready. */
+(function () {
+  if (!window.S6) return;
+  // ---------- page helpers in the Invoicing pages' idiom (page-local; shared by the slice 6 Abstract pages of fork A) ----------
+  var $ = function (s, r) { return (r || document).querySelector(s); }, esc = S6.esc, money = S6.money;
+  var GRAD = 'background: linear-gradient(135deg, #1D4ED8, #5B2E91);';
+  // a card with the export's dark navy gradient header and its icon tile (dark: true) or its light header with a tinted tile
+  function card(o) {
+    var head = o.dark
+      ? '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap" style="background: linear-gradient(135deg, #0f1a3e, #172554);"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background: linear-gradient(135deg, rgba(29,78,216,0.5), rgba(91,46,145,0.4));"><i class="fa-solid ' + o.icon + ' text-blue-300 text-sm" aria-hidden="true"></i></div><div class="min-w-0"><p class="text-sm font-bold text-white">' + o.title + '</p>' + (o.sub ? '<p class="text-xs text-white/60">' + o.sub + '</p>' : '') + '</div></div>' + (o.right || '') + '</div>'
+      : '<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-' + (o.tone || 'purple') + '-100"><i class="fa-solid ' + o.icon + ' text-' + (o.tone || 'purple') + '-600 text-sm" aria-hidden="true"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800">' + o.title + '</p>' + (o.sub ? '<p class="text-xs text-slate-500">' + o.sub + '</p>' : '') + '</div></div>' + (o.right || '') + '</div>';
+    return '<section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"' + (o.id ? ' id="' + o.id + '"' : '') + ' aria-label="' + esc(o.label || o.title.replace(/<[^>]+>/g, '')) + '">' + head + o.body + '</section>';
+  }
+  function th(t, al) { return '<th class="text-' + (al || 'left') + ' px-4 py-3 text-slate-500 font-semibold border-b border-slate-200 whitespace-nowrap">' + t + '</th>'; }
+  var THEAD = '<tr style="background: linear-gradient(135deg, rgba(15,26,62,0.05), rgba(23,37,84,0.04));">';
+  function frame(label, table) { return '<div class="overflow-x-auto" role="region" aria-label="' + esc(label) + '" tabindex="0"><table class="w-full text-xs">' + table + '</table></div>'; }
+  function field(l, v) { return '<div><dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">' + l + '</dt><dd class="text-sm text-slate-800 mt-1">' + v + '</dd></div>'; }
+  function kpiTile(label, value, icon, tone, sub) { return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center gap-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-' + tone + '-50"><i class="fa-solid ' + icon + ' text-' + tone + '-600 text-sm" aria-hidden="true"></i></div><div class="min-w-0"><p class="text-xs text-slate-500">' + label + '</p><p class="text-base font-bold text-slate-900 s6-num">' + value + '</p>' + (sub ? '<p class="text-xs text-slate-500">' + sub + '</p>' : '') + '</div></div>'; }
+  function btn(o) {   // a primary (gradient), secondary or danger action; disabled ones keep their reason beside them
+    var cls = o.kind === 'secondary' ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 font-semibold hover:border-blue-300 hover:text-blue-600'
+      : o.kind === 'danger' ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-red-700 font-semibold hover:bg-red-50'
+      : 'flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold hover:opacity-90 shadow-sm';
+    if (o.disabled) return '<span class="inline-flex flex-col items-end gap-1"><button type="button" class="' + cls + ' opacity-50 cursor-not-allowed" aria-disabled="true" aria-describedby="why-' + o.id + '"' + (o.kind ? '' : ' style="' + GRAD + '"') + '><i class="fa-solid ' + o.icon + ' text-xs" aria-hidden="true"></i>' + o.label + '</button><span id="why-' + o.id + '" class="text-[11px] text-slate-500 max-w-[260px] text-right">' + esc(o.why) + '</span></span>';
+    return '<button type="button" id="' + o.id + '" class="' + cls + '"' + (o.kind ? '' : ' style="' + GRAD + '"') + '><i class="fa-solid ' + o.icon + ' text-xs" aria-hidden="true"></i>' + o.label + '</button>';
+  }
+  function banner(html, tone) {
+    var slot = $('#s6-banner-slot'); if (!slot) return;
+    slot.innerHTML = html ? '<div role="alert" class="rounded-xl border px-4 py-3 text-sm flex items-start gap-3 ' + (tone === 'error' ? 'bg-red-50 border-red-200 text-red-800' : tone === 'info' ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-amber-50 border-amber-200 text-amber-800') + '">' + html + '</div>' : '';
+  }
+  function bigCard(kind, title, body, back) {   // the shell's 403 / 404 page card, inside the page
+    var icon = kind === 404 ? 'fa-magnifying-glass' : 'fa-lock', over = kind === 404 ? 'Error 404 · Not found' : 'Error 403 · No permission';
+    return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center max-w-xl mx-auto mt-2 sm:mt-6" aria-labelledby="t-big"><div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center mb-4"><i class="fa-solid ' + icon + ' text-xl" aria-hidden="true"></i></div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">' + over + '</p><h2 id="t-big" class="text-xl font-bold text-slate-900 mt-1">' + title + '</h2><p class="text-sm text-slate-600 mt-2 leading-relaxed">' + body + '</p><div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center"><a href="' + back[0] + '" class="inline-flex items-center justify-center gap-2 text-white rounded-lg px-4 py-2.5 text-sm font-semibold" style="' + GRAD + '">' + back[1] + '</a></div></div>';
+  }
+  function skelCard(rows) { return '<section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col gap-3" aria-busy="true"><span class="s6-skel" style="width:40%;height:16px"></span>' + Array(rows || 4).join('<span class="s6-skel"></span>') + '</section>'; }
+  // a dialog in the shared confirm overlay's look, with fields (Mark paid: a date and a reference)
+  function formDialog(o) {
+    var id = 's6-dlg', old = document.getElementById(id); if (old) old.remove();
+    var wrap = document.createElement('div'); wrap.id = id; wrap.className = 'fixed inset-0 z-[60] flex items-center justify-center p-4';
+    wrap.innerHTML = '<div class="absolute inset-0" data-x style="background:rgba(15,26,62,.55);backdrop-filter:blur(4px)"></div><div role="dialog" aria-modal="true" aria-labelledby="s6-dlg-t" class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md">' +
+      '<div class="flex items-start gap-3 px-6 pt-6"><div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-blue-50 text-blue-600"><i class="fa-solid ' + (o.icon || 'fa-circle-check') + '" aria-hidden="true"></i></div><div class="flex-1"><h3 id="s6-dlg-t" class="text-base font-bold text-slate-900">' + esc(o.title) + '</h3><p class="text-sm text-slate-600 mt-1" style="line-height:1.6">' + o.body + '</p></div></div>' +
+      '<form class="px-6 pt-4 flex flex-col gap-3" novalidate>' + o.fields.map(function (f) { return '<label class="block"><span class="block text-xs font-semibold text-slate-700 mb-1.5">' + esc(f.label) + (f.optional ? ' <span class="font-normal text-slate-500">(optional)</span>' : '') + '</span><input name="' + f.name + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" ' + (f.max ? 'max="' + f.max + '"' : '') + ' class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600/20" aria-describedby="err-' + f.name + '"><span id="err-' + f.name + '" class="hidden text-xs text-red-700 mt-1"></span>' + (f.hint ? '<span class="block text-[11px] text-slate-500 mt-1">' + esc(f.hint) + '</span>' : '') + '</label>'; }).join('') + '</form>' +
+      '<div class="flex items-center justify-end gap-3 px-6 py-4 mt-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl"><button type="button" data-x class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100">Cancel</button><button type="button" data-ok class="px-5 py-2 text-white rounded-lg text-sm font-semibold hover:opacity-90" style="' + GRAD + '">' + esc(o.cta) + '</button></div></div>';
+    document.body.appendChild(wrap);
+    var close = function () { wrap.remove(); };
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-x]'), function (x) { x.onclick = close; });
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    function err(name, msg) { var e = wrap.querySelector('#err-' + name), i = wrap.querySelector('[name="' + name + '"]'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); i.classList.toggle('border-red-400', !!msg); i.classList.toggle('bg-red-50', !!msg); i.setAttribute('aria-invalid', String(!!msg)); }
+    wrap.querySelector('[data-ok]').onclick = function () {
+      var v = {}; o.fields.forEach(function (f) { v[f.name] = wrap.querySelector('[name="' + f.name + '"]').value.trim(); });
+      var errs = o.validate(v) || {}, bad = false; o.fields.forEach(function (f) { err(f.name, errs[f.name]); if (errs[f.name]) bad = true; });
+      if (bad) { var first = wrap.querySelector('[aria-invalid="true"]'); if (first) first.focus(); return; }
+      close(); o.onConfirm(v);
+    };
+    if (o.showErrors) wrap.querySelector('[data-ok]').click();
+    var first = wrap.querySelector('input'); if (first) first.focus();
+    return { close: close };
+  }
+  function paidValidate(v) { var e = {}; if (!v.paidOn) e.paidOn = 'Give the date the payment arrived.'; else if (v.paidOn > S6.TODAY) e.paidOn = 'The date cannot be later than today (' + S6.date(S6.TODAY) + ').'; if (v.reference.length > 100) e.reference = 'Use 100 characters or fewer (' + v.reference.length + ' now).'; return e; }
+  // the action bar's compact DocumentDownload: the full control (its reason, Render again) is in the page's PDF card (#s6-pdf)
+  function docMini(o) {
+    if (o.state === 'ready') return S6.ui.doc(o);
+    if (o.state === 'rendering') return '<button type="button" class="s6-doc" disabled title="The PDF is being prepared; it can be downloaded in a moment."><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Rendering…</button>';
+    return '<a href="#s6-pdf" class="s6-doc" style="color:#b91c1c;border-color:#fecaca;background:#fef2f2"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>PDF did not render · see below</a>';
+  }
+  // ---------- credit/debit notes: the list (no ?id) and a note (?id=) ----------
+  var q = new URLSearchParams(location.search), ID = q.get('id'), state = 'default', f = { kind: '', status: '' }, pg = 1, PAGE = 20, rendered = {};
+  function notes() {
+    var l = state === 'large' ? S6.large.notes(30) : state === 'empty' ? [] : S6.notes();
+    // the large state's notes are another client's (Acme's notes counter stands at 5): page-local relabelling
+    if (state === 'large') l.forEach(function (n) { n.noteNumber = n.noteNumber.replace('ACM', 'NGF'); n.invoiceNumbers = n.invoiceNumbers.map(function (x) { return x.replace('ACM', 'NGF'); }); n.clientName = 'Northgate Foods'; n.orgNodeName = 'Production'; });
+    return l.map(function (n) { if (rendered[n.id]) { n.documentState = 'ready'; } if (state === 'rendering') n.documentState = 'rendering'; return n; });
+  }
+  function one() {
+    var n = S6.note(ID); if (!n) return null;
+    if (rendered[n.id]) { n.documentState = 'ready'; delete n.documentError; }
+    if (state === 'rendering') { n.documentState = 'rendering'; n.documentId = null; }
+    if (state === 'renderfailed') { n.documentState = 'failed'; n.documentError = n.documentError || 'The renderer timed out on each of its three attempts.'; }
+    if (state === 'send' || state === 'notready') { n.status = 'Generated'; n.sentAt = null; if (state === 'send') { n.documentState = 'ready'; delete n.documentError; } }
+    if (state === 'notready') n.documentState = 'rendering';
+    return n;
+  }
+  function docCell(n) { return n.documentState === 'ready' ? '<span class="inline-flex items-center gap-1 text-xs text-emerald-700"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Ready</span>' : n.documentState === 'rendering' ? '<span class="inline-flex items-center gap-1 text-xs text-slate-600"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Rendering…</span>' : '<span class="inline-flex items-center gap-1 text-xs text-red-700 font-semibold"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Render failed</span>'; }
+  var SELC = 'bg-transparent outline-none text-xs text-slate-600 font-medium cursor-pointer';
+  function list() {
+    var all = notes(), rows = all.filter(function (n) { return (!f.kind || n.kind === f.kind) && (!f.status || n.status === f.status); }), total = rows.length, page = rows.slice((pg - 1) * PAGE, pg * PAGE);
+    var cr = all.filter(function (n) { return n.kind === 'credit'; }), db = all.filter(function (n) { return n.kind === 'debit'; }), sum = function (a) { return a.reduce(function (t, n) { return t + n.netTotal; }, 0); };
+    var L = state === 'loading';
+    var kpis = '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' + (L ? '<span class="s6-skel" style="height:64px"></span><span class="s6-skel" style="height:64px"></span><span class="s6-skel" style="height:64px"></span><span class="s6-skel" style="height:64px"></span>' :
+      kpiTile('Credit notes', String(cr.length), 'fa-file-circle-minus', 'blue', S6.money(sum(cr)) + ' net') + kpiTile('Debit notes', String(db.length), 'fa-file-circle-plus', 'amber', S6.money(sum(db), { signed: true }) + ' net') + kpiTile('Not sent yet', String(all.filter(function (n) { return n.status === 'Generated'; }).length), 'fa-paper-plane', 'purple', 'Generated') + kpiTile('PDF not ready', String(all.filter(function (n) { return n.documentState !== 'ready'; }).length), 'fa-file-pdf', 'red', 'Rendering or failed')) + '</div>';
+    var filters = '<div class="flex items-center gap-2 flex-wrap">' + ['kind', 'status'].map(function (k) {
+      var opts = k === 'kind' ? [['', 'All kinds'], ['credit', 'Credit notes'], ['debit', 'Debit notes']] : [['', 'All statuses'], ['Generated', 'Generated'], ['Sent', 'Sent']];
+      return '<span class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-xs"><label class="sr-only" for="nf-' + k + '">' + (k === 'kind' ? 'Kind' : 'Status') + '</label><select id="nf-' + k + '" class="bg-transparent outline-none text-xs text-white font-semibold cursor-pointer">' + opts.map(function (o) { return '<option class="text-slate-800" value="' + o[0] + '"' + (f[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></span>';
+    }).join('') + '</div>';
+    var tbl = '<thead>' + THEAD + th('Note') + th('Kind') + th('Client') + th('Business unit') + th('Issued') + th('Net', 'right') + th('VAT', 'right') + th('Gross', 'right') + th('Status', 'center') + th('Invoices') + th('PDF') + th('', 'center') + '</tr></thead><tbody>' +
+      (L ? S6.ui.skelRows(4, 12) : state === 'error' ? '<tr><td colspan="12">' + S6.ui.block({ tone: 'error', title: 'The notes could not be loaded.', body: 'The service did not answer in time (503). Nothing has changed.', retry: true }) + '</td></tr>'
+      : !total ? '<tr><td colspan="12">' + S6.ui.block({ title: state === 'empty' ? 'No credit or debit notes yet' : 'No note matches these filters', body: state === 'empty' ? 'A note is raised by the run when an invoiced week is adjusted. The next run is Wed 14 Oct 2026, 14:00.' : 'Clear a filter to see more.', icon: 'fa-file-circle-minus' }) + '</td></tr>'
+      : page.map(function (n, i) { return '<tr class="border-b border-slate-100 hover:bg-blue-50/20' + (i % 2 ? ' bg-slate-50/30' : '') + '"><td class="px-4 py-3"><a class="font-mono font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-lg hover:underline whitespace-nowrap" href="abstract.money.credit-debit-notes.html?id=' + n.id + '">' + esc(n.noteNumber) + '</a></td><td class="px-4 py-3">' + S6.ui.kind(n.kind) + '</td><td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">' + esc(n.clientName) + '</td><td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + esc(n.orgNodeName) + '</td><td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + S6.date(n.issueDate) + '</td>' +
+        '<td class="px-4 py-3 text-right font-semibold">' + S6.ui.money(n.netTotal, { signed: true }) + '</td><td class="px-4 py-3 text-right text-slate-600">' + S6.ui.money(n.vatTotal, { signed: true }) + '</td><td class="px-4 py-3 text-right font-bold text-blue-700">' + S6.ui.money(n.grossTotal, { signed: true }) + '</td><td class="px-4 py-3 text-center">' + S6.ui.noteBadge(n.status, true) + '</td>' +
+        '<td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + n.invoiceNumbers.map(esc).join(', ') + '</td><td class="px-4 py-3 whitespace-nowrap">' + docCell(n) + '</td><td class="px-4 py-3 text-center"><a href="abstract.money.credit-debit-notes.html?id=' + n.id + '" class="w-6 h-6 inline-flex rounded-lg bg-blue-50 border border-blue-100 items-center justify-center hover:bg-blue-100" title="View ' + esc(n.noteNumber) + '" aria-label="View ' + esc(n.noteNumber) + '"><i class="fa-solid fa-eye text-blue-500" style="font-size:9px" aria-hidden="true"></i></a></td></tr>'; }).join('')) + '</tbody>';
+    return kpis + card({ dark: true, icon: 'fa-file-circle-minus', title: 'Credit and debit notes', sub: (L ? 'Loading…' : total + ' note' + (total === 1 ? '' : 's')) + ' · raised by the runs for adjusted weeks', right: filters, body: frame('Credit and debit notes', tbl) + (total > PAGE && !L ? S6.ui.pager(total, pg, PAGE) : '') +
+      '<p class="px-5 py-3 text-xs text-slate-500 border-t border-slate-100 flex items-start gap-1.5"><i class="fa-solid fa-circle-info text-slate-400 mt-0.5" aria-hidden="true"></i><span>A note carries one line per adjusted day, at the charge rate, and is numbered from the client’s notes counter: CN for a credit, DN for a debit. It is sent, never paid or disputed.</span></p>' });
+  }
+  function detail(n) {
+    var L = n.lines, r = function (l, v, b) { return '<div class="flex items-center justify-between text-sm ' + (b ? 'font-bold text-slate-900 border-t border-slate-200 pt-2' : 'text-slate-600') + '"><span>' + l + '</span><span class="s6-num">' + v + '</span></div>'; };
+    var head = card({ dark: true, icon: n.kind === 'debit' ? 'fa-file-circle-plus' : 'fa-file-circle-minus', title: esc(n.noteNumber) + ' · ' + esc(n.clientName), sub: (n.kind === 'debit' ? 'Debit note' : 'Credit note') + ' issued ' + S6.date(n.issueDate), right: '<div class="flex items-center gap-2">' + S6.ui.kind(n.kind) + S6.ui.noteBadge(n.status) + '</div>',
+      body: '<div class="p-5 flex flex-col gap-4"><dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">' + field('Client', esc(n.clientName)) + field('Business unit', esc(n.orgNodeName)) + field('Issued', S6.date(n.issueDate)) + field('Sent', n.sentAt ? S6.dateTime(n.sentAt) : '<span class="text-slate-500">Not yet</span>') +
+        field('VAT treatment', S6.VAT[n.vatTreatment] + (n.vatTreatment === 'standard' ? ' · ' + esc(n.vatRate) + '%' : '')) + '<div class="col-span-2 lg:col-span-3">' + field('Adjusts the invoice' + (n.invoiceIds.length > 1 ? 's' : ''), n.invoiceIds.map(function (id, i) { return '<a class="text-blue-700 font-semibold hover:underline" href="abstract.money.invoice-detail.html?id=' + id + '">' + esc(n.invoiceNumbers[i]) + '</a>'; }).join(', ')) + '</div></dl>' +
+        '<p class="text-xs text-slate-500 flex items-start gap-1.5 border-t border-slate-100 pt-3"><i class="fa-solid fa-circle-info text-blue-500 mt-0.5" aria-hidden="true"></i><span>Raised by the run of ' + S6.date(n.issueDate) + ' for adjustments made after the weeks were invoiced. The client reads the same lines and figures in its portal.</span></p></div>' });
+    var tbl = '<thead>' + THEAD + th('Candidate') + th('Week worked') + th('Date') + th('Role · Shift') + th('Reason') + th('Original invoice') + th('Difference', 'right') + '</tr></thead><tbody>' +
+      L.map(function (l, i) { return '<tr class="border-b border-slate-100' + (i % 2 ? ' bg-slate-50/30' : '') + '"><td class="px-4 py-3 whitespace-nowrap"><p class="font-semibold text-slate-700">' + esc(l.candidateName) + '</p><p class="text-slate-500">' + esc(l.bookingReference) + '</p></td><td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + esc(l.weekWorkedLabel) + '</td><td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + S6.dayDate(l.date) + '</td><td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + esc(l.jobRoleWorkedTitle) + ' · ' + esc(l.shiftName) + '</td><td class="px-4 py-3 text-slate-600" style="min-width:240px;line-height:1.5">' + esc(l.reason) + '</td><td class="px-4 py-3"><a class="text-blue-700 font-semibold hover:underline whitespace-nowrap" href="abstract.money.invoice-detail.html?id=' + l.originalInvoiceId + '">' + esc(l.originalInvoiceNumber) + '</a></td><td class="px-4 py-3 text-right font-bold">' + S6.ui.money(l.delta, { signed: true, tone: true }) + '</td></tr>'; }).join('') + '</tbody>';
+    var lines = card({ icon: 'fa-list', tone: 'blue', title: 'Lines', sub: L.length + ' adjusted day' + (L.length === 1 ? '' : 's') + ' · at the charge rate', body: frame('Note lines', tbl) });
+    var tot = card({ icon: 'fa-calculator', tone: 'blue', title: 'Totals', sub: 'Signed like the net total', body: '<div class="p-5 flex flex-col gap-2">' + r('Net', S6.ui.money(n.netTotal, { signed: true, tone: true })) + r('VAT · ' + S6.VAT[n.vatTreatment] + (n.vatTreatment === 'standard' ? ' ' + esc(n.vatRate) + '%' : ''), S6.ui.money(n.vatTotal, { signed: true, tone: true })) + r('Gross', S6.ui.money(n.grossTotal, { signed: true, tone: true }), true) + '</div>' });
+    var pdf = card({ id: 's6-pdf', icon: 'fa-file-pdf', tone: 'red', title: 'The PDF', sub: 'What the client downloads', body: '<div class="p-5 flex flex-col gap-2 items-start">' + S6.ui.doc({ state: n.documentState, label: 'Download PDF', file: n.noteNumber + '.pdf', error: n.documentError, renderId: n.documentState === 'failed' ? n.id : null }) + '</div>' });
+    return '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' + kpiTile('Net', S6.money(n.netTotal, { signed: true }), 'fa-sterling-sign', 'blue', L.length + ' line' + (L.length === 1 ? '' : 's')) + kpiTile('VAT', S6.money(n.vatTotal, { signed: true }), 'fa-percent', 'amber', S6.VAT[n.vatTreatment]) + kpiTile('Gross', S6.money(n.grossTotal, { signed: true }), 'fa-file-circle-minus', 'purple', n.kind === 'debit' ? 'Owed by the client' : 'Owed to the client') + kpiTile('Invoices', String(n.invoiceIds.length), 'fa-file-invoice', 'slate', n.invoiceNumbers.join(', ')) + '</div>' +
+      head + '<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start"><div class="xl:col-span-2 flex flex-col gap-4 min-w-0">' + lines + '</div><div class="flex flex-col gap-4">' + tot + pdf + '</div></div>';
+  }
+  function actions(n) {
+    var a = docMini({ state: n.documentState, label: 'Download PDF', file: n.noteNumber + '.pdf', error: n.documentError, renderId: n.documentState === 'failed' ? n.id : null });
+    if (n.status === 'Generated') a += n.documentState === 'ready' ? btn({ id: 'b-send', label: 'Send to ' + n.clientName, icon: 'fa-paper-plane' }) : btn({ id: 'b-send', label: 'Send', icon: 'fa-paper-plane', disabled: true, why: S6.why.sendNotReady });
+    return a;
+  }
+  function send(n) {
+    if (n.documentState !== 'ready') { banner('<i class="fa-solid fa-circle-exclamation mt-0.5" aria-hidden="true"></i><div><p class="font-semibold">' + esc(n.noteNumber) + ' was not sent.</p><p class="text-xs mt-0.5">' + esc(S6.why.sendNotReady) + '</p></div>', 'error'); return; }
+    S1.confirm({ title: 'Send ' + n.noteNumber + ' to ' + n.clientName + '?', body: 'The client’s invoice recipients get the PDF and the note appears on ' + n.invoiceNumbers.join(', ') + ' in their portal. Gross ' + S6.money(n.grossTotal, { signed: true }) + '.', cta: 'Send note', icon: 'fa-paper-plane',
+      onConfirm: function () { try { if (state === 'send') { S1.toast(esc(n.noteNumber) + ' sent to ' + esc(n.clientName) + '.', 'success'); S1.setState('default'); return; } S6.act.sendNote(n.id); S1.toast(esc(n.noteNumber) + ' sent.', 'success'); } catch (e) { S1.toast(esc(e.message), 'error'); } draw(); } });
+  }
+  function draw() {
+    var body = $('#s6-body'), act = $('#n-actions'); banner('');
+    if (state === 'denied') { act.innerHTML = ''; body.innerHTML = bigCard(403, 'You don\'t have access to this page.', 'Credit and debit notes are open to Abstract users who can view invoices. Ask your administrator if you need it.', ['abstract.shell.dashboard-slice-1.html', 'Go to the dashboard']); return; }
+    if (!ID) {
+      $('#s6-h1').textContent = 'Credit and debit notes'; $('#s6-crumb').textContent = 'Credit and debit notes'; act.innerHTML = ''; $('#n-bar').style.display = 'none';
+      body.innerHTML = list(); wire(); return;
+    }
+    $('#n-bar').style.display = '';
+    if (state === 'loading') { act.innerHTML = '<span class="s6-skel" style="width:200px;height:32px"></span>'; body.innerHTML = skelCard(4) + skelCard(5); return; }
+    if (state === 'error') { act.innerHTML = ''; body.innerHTML = '<section class="bg-white rounded-2xl border border-slate-200 shadow-sm">' + S6.ui.block({ tone: 'error', title: 'The note could not be loaded.', body: 'The service did not answer in time (503). Nothing has changed.', retry: true }) + '</section>'; wire(); return; }
+    var n = state === 'notfound' ? null : one();
+    if (!n) { act.innerHTML = ''; body.innerHTML = bigCard(404, 'This note does not exist.', 'It may have been opened from an old link. Every note is listed on Credit and debit notes.', ['abstract.money.credit-debit-notes.html', 'Go to the notes']); return; }
+    document.title = n.noteNumber + ' · Credit/debit note'; $('#s6-h1').textContent = n.noteNumber; $('#s6-crumb').textContent = n.noteNumber; $('#s6-h1-badge').innerHTML = S6.ui.noteBadge(n.status, true);
+    act.innerHTML = actions(n);
+    if (state === 'notready') banner('<i class="fa-solid fa-circle-exclamation mt-0.5" aria-hidden="true"></i><div><p class="font-semibold">' + esc(n.noteNumber) + ' was not sent.</p><p class="text-xs mt-0.5">' + esc(S6.why.sendNotReady) + '</p></div>', 'error');
+    body.innerHTML = detail(n); wire(n);
+  }
+  function wire(n) {
+    var b;
+    if ((b = $('#b-send'))) b.onclick = function () { send(n); };
+    ['kind', 'status'].forEach(function (k) { var s = $('#nf-' + k); if (s) s.onchange = function () { f[k] = this.value; pg = 1; draw(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-s6-page]'), function (x) { x.onclick = function () { pg = +x.dataset.s6Page; draw(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-s6-retry]'), function (x) { x.onclick = function () { S1.setState('default'); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-s6-render]'), function (x) { x.onclick = function () {
+      var id = x.getAttribute('data-s6-render'); x.disabled = true; x.textContent = 'Rendering…';
+      S1.toast('Rendering the PDF again.', 'busy', { ms: 1500 });
+      setTimeout(function () { if (state === 'renderfailed') { rendered[id] = 1; S1.setState('default'); } else { S6.act.render('note', id); } S1.toast('The PDF is ready. Send is now available.', 'success'); draw(); }, 1400);
+    }; });
+  }
+  document.addEventListener('s1:state', function (e) { state = e.detail.state; pg = 1; draw(); if (state === 'send' && ID) { var n = one(); if (n) setTimeout(function () { send(n); }, 50); } });
+})();
+</script>
+<script src="slice1-kit.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@
  * events only — a send, a payment, a dispute, an acknowledgement, a render, a run, an adjustment — which each copy
  * applies to its own seed, reading only what its party may read (the store is one blob; the reader is the gate).
  *
+//#if abstract
  * The sample world ("today" is slice 3's: Saturday 10 Oct 2026). The sample's system run day is Wednesday at 14:00
  * (delivery.invoice_run_day / _time; the TSD's defaults are Monday 14:00 — a sample setting, so the slice 4 weeks'
  * approval times give a sensible history). Acme Logistics is billed weekly, as one organisation, sections per top-level
@@ -26,6 +27,10 @@
  * 8.00 → 7.00 h (note ACM-CN-00004, its PDF failed). TechForce's agreement ended 6 Oct, so the 7 Oct run held its
  * self-bill; it was renewed on 8 Oct and Sarah Mitchell's manual run of 9 Oct issued TFR-00007 (Kofi's week as invoiced,
  * and the 2 Oct delta as an adjustment line). Runs: 23 Sep, 30 Sep (Northgate failed), 7 Oct, 9 Oct (manual).
+//#endif
+//#if client agency
+ * The sample world: the Abstract copy's header describes it; this copy holds its own party's part only.
+//#endif
  *
  * What it gives a screen (every portal): S6.on() — slice 6 mode or the full product; S6.six() — slice 6 mode only;
  * S6.money(p, {signed}) / S6.date / S6.dateTime / S6.period; S6.ui.* — the K65 badges and flags, MoneyFigure,
@@ -214,6 +219,15 @@
   };
 //#endif
 //#if client
+  // A client reads an invoice or a note once Abstract has sent it (ruled 2026-12-04, Ujjwal Sharma, design pass ruling 8;
+  // a question for the TSD): a Generated document is not in the client's list, and its deep link answers not found.
+  var allInvoices = S6.invoices, allNotes = S6.notes, rawNote = S6.note;
+  function sentNote(n) { return n && n.status !== 'Generated'; }
+  S6.invoices = function (f) { return allInvoices(f).filter(function (i) { return i.status !== 'Generated'; }).map(function (i) { i.notes = i.notes.filter(function (n) { return sentNote(rawNote(n.id)); }); return i; }); };
+  S6.notes = function () { return allNotes().filter(sentNote); };
+  S6.note = function (id) { var n = rawNote(id); return sentNote(n) ? n : null; };
+  // the prototype's staged states only (a Sent copy of ACM-00041, as if Abstract had sent it): never a reader's path
+  S6.invoiceUnsent = function (id) { return allInvoices().filter(function (i) { return i.id === id; })[0] || null; };
   S6.org = function () { return SEED.org; };
   // the supplying party a client reads (DV-011): the agency's name, or "Agency" where Abstract turned the client's key off
   S6.party = function (agencyId) { if (!agencyId) return 'Abstract'; return window.S5 && S5.supplyingParty ? S5.supplyingParty(agencyId) : 'Agency'; };
@@ -227,8 +241,9 @@
       return S6.invoice(i.id);
     }
   };
-  S6.adjustments = function (tsId) { return SEED.adjustments.filter(function (a) { return a.timesheetId === tsId; }).concat(read().filter(function (e) { return e.type === 'adjustment' && e.adj.timesheetId === tsId; }).map(function (e) {
-    var a = e.adj; return { adjustmentId: a.adjustmentId, timesheetId: a.timesheetId, bookingId: a.bookingId, date: a.date, dates: a.dates, bookingReference: a.bookingReference, candidateName: a.candidateName, clientId: a.clientId, weekStart: a.weekStart, reason: a.reason, createdAt: a.createdAt, origin: a.origin, chargeDeltaTotal: a.chargeDeltaTotal, noteId: null, noteNumber: null };
+  S6.adjustments = function (tsId) { return SEED.adjustments.filter(function (a) { return a.timesheetId === tsId; }).map(function (a) { a = clone(a); if (a.noteId && !S6.note(a.noteId)) { a.noteId = null; a.noteNumber = null; } return a; }).concat(read().filter(function (e) { return e.type === 'adjustment' && e.adj.timesheetId === tsId; }).map(function (e) {
+    var a = e.adj; return { adjustmentId: a.adjustmentId, timesheetId: a.timesheetId, bookingId: a.bookingId, date: a.date, dates: a.dates, bookingReference: a.bookingReference, candidateName: a.candidateName, clientId: a.clientId, weekStart: a.weekStart, reason: a.reason, createdAt: a.createdAt, origin: a.origin, chargeDeltaTotal: a.chargeDeltaTotal, noteId: null, noteNumber: null,
+      days: (a.days || []).map(function (x) { return { date: x.date, before: x.before, after: x.after, chargeDelta: x.chargeDelta }; }) };   // charge fields only
   })); };
 //#endif
 //#if abstract
@@ -303,15 +318,23 @@
   // ---------- large datasets (the "large" state): generated, the party's fields only ----------
   S6.large = {};
   function seq(n, f) { var o = []; for (var i = 0; i < n; i++) o.push(f(i)); return o; }
-  var NAMES = ['Acme Logistics', 'Northgate Foods'], ST = ['Paid', 'Paid', 'Paid', 'Sent', 'Disputed', 'Credited', 'Paid', 'Sent'];
+//#if abstract
+  var NAMES = ['Acme Logistics', 'Northgate Foods'], OTHER = { num: 'NGF-', unit: 'Production', po: 'NG-PO-' };
+//#endif
+//#if client agency
+  var NAMES = ['Acme Logistics'], OTHER = { num: '', unit: '', po: '' };   // a client's copy names no other client
+//#endif
+  var ST = ['Paid', 'Paid', 'Paid', 'Sent', 'Disputed', 'Credited', 'Paid', 'Sent'];
   function wk(i) { var x = d('2026-10-04'); x.setUTCDate(x.getUTCDate() - 7 * i); return x.toISOString().slice(0, 10); }
   function back(s, n) { var x = d(s); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 //#if abstract client
   S6.large.invoices = function (n) {
-    return seq(n || 48, function (i) {
-      var pe = wk(Math.floor(i / 2)), c = i % 2, net = 180000 + ((i * 7919) % 260000), v = Math.round(net * 0.2), issue = back(pe, 3), st = i < 2 ? 'Generated' : ST[i % ST.length];
-      var o = { id: 'lg-' + i, invoiceNumber: (c ? 'NGF-' : 'ACM-') + ('0000' + (c ? 60 - i : 38 - Math.floor(i / 2) + 40)).slice(-5), clientId: c ? 'northgate' : 'acme', clientName: NAMES[c], orgNodeName: c ? 'Production' : 'Acme Logistics',
-        periodStart: back(pe, -6), periodEnd: pe, issueDate: issue, dueDate: back(issue, 7), status: st, netTotal: net, vatTotal: v, grossTotal: net + v, poReference: c ? 'NG-PO-' + (880 + i) : 'PO-4471', documentState: 'ready', lineCount: 4 + i % 9, exclusionCount: i % 5 === 0 ? 1 : 0 };
+    return seq(n || (PORTAL === 'client' ? 41 : 48),   // every number below the counter's next (ACM-00042)
+      function (i) {
+      var pe = wk(Math.floor(i / 2)), c = PORTAL === 'client' ? 0 : i % 2,   // a client reads its own invoices only
+         net = 180000 + ((i * 7919) % 260000), v = Math.round(net * 0.2), issue = back(pe, 3), st = i < 2 ? 'Generated' : ST[i % ST.length];
+      var o = { id: 'lg-' + i, invoiceNumber: (c ? OTHER.num : 'ACM-') + ('0000' + (c ? 60 - i : PORTAL === 'client' ? 41 - i : 41 - Math.floor(i / 2))).slice(-5), clientId: c ? 'northgate' : 'acme', clientName: NAMES[c], orgNodeName: c ? OTHER.unit : 'Acme Logistics',
+        periodStart: back(pe, -6), periodEnd: pe, issueDate: issue, dueDate: back(issue, 7), status: st, netTotal: net, vatTotal: v, grossTotal: net + v, poReference: c ? OTHER.po + (880 + i) : 'PO-4471', documentState: 'ready', lineCount: 4 + i % 9, exclusionCount: i % 5 === 0 ? 1 : 0 };
       o.overdue = ['Paid', 'Credited'].indexOf(st) < 0 && TODAY > o.dueDate;
       return o;
     });
@@ -325,7 +348,7 @@
   S6.large.selfBills = function (n) {
     return seq(n || 36, function (i) {
       var pe = wk(i), net = 52000 + ((i * 3301) % 90000), v = Math.round(net * 0.2), issue = back(pe, 3);
-      return { id: 'lsb-' + i, selfBillNumber: 'TFR-' + ('0000' + (90 - i)).slice(-5), agencyId: 'techforce', agencyName: 'TechForce Recruitment', periodStart: back(pe, -6), periodEnd: pe, issueDate: issue, dueDate: back(issue, 14),
+      return { id: 'lsb-' + i, selfBillNumber: 'TFR-' + ('0000' + (90 - i)).slice(-5), agencyId: 'techforce', agencyName: 'TechForce Recruitment', periodStart: back(pe, -6), periodEnd: pe, issueDate: issue, dueDate: back(issue, 30),
         status: i === 0 ? 'Generated' : i === 1 ? 'Sent' : i < 4 ? 'Acknowledged' : 'Paid', netTotal: net, vatTotal: v, grossTotal: net + v, lineCount: 5 + i % 20, adjustmentLineCount: i % 6 === 2 ? 1 : 0, branchCount: 1 + i % 2, documentState: 'ready' };
     });
   };
@@ -335,7 +358,7 @@
     var base = S6.backingRows({ periodEnd: '2026-10-04' });
     return seq(n || 260, function (i) { var r = clone(base[i % base.length]); r.id = 'lr-' + i; r.date = back(r.date, -7 * Math.floor(i / base.length)); return r; });
   };
-  S6.large.notes = function (n) { return seq(n || 30, function (i) { var net = -(1500 + (i * 977) % 30000) * (i % 7 === 3 ? -1 : 1); return { id: 'ln-' + i, noteNumber: 'ACM-' + (net > 0 ? 'DN' : 'CN') + '-' + ('0000' + (40 - i)).slice(-5), kind: net > 0 ? 'debit' : 'credit', clientName: 'Acme Logistics', orgNodeName: 'Acme Logistics', issueDate: back('2026-10-07', -7 * i), status: i ? 'Sent' : 'Generated', netTotal: net, vatTotal: Math.round(net * 0.2), grossTotal: net + Math.round(net * 0.2), invoiceNumbers: ['ACM-' + ('0000' + (38 - i)).slice(-5)], lineCount: 1 + i % 3, documentState: 'ready' }; }); };
+  S6.large.notes = function (n) { return seq(n || 30, function (i) { var net = -(1500 + (i * 977) % 30000) * (i % 7 === 3 ? -1 : 1); return { id: 'ln-' + i, noteNumber: (i < 4 ? 'ACM-' : 'NGF-') + (net > 0 ? 'DN' : 'CN') + '-' + ('0000' + (i < 4 ? 4 - i : 34 - i)).slice(-5), kind: net > 0 ? 'debit' : 'credit', clientName: i < 4 ? 'Acme Logistics' : 'Northgate Foods', orgNodeName: i < 4 ? 'Acme Logistics' : 'Production', issueDate: back('2026-10-07', -7 * i), status: i ? 'Sent' : 'Generated', netTotal: net, vatTotal: Math.round(net * 0.2), grossTotal: net + Math.round(net * 0.2), invoiceNumbers: ['ACM-' + ('0000' + (38 - i)).slice(-5)], lineCount: 1 + i % 3, documentState: 'ready' }; }); };
   S6.large.runs = function (n) { return seq(n || 40, function (i) { var day = back('2026-09-16', -7 * i); return { id: 'lrun-' + i, trigger: i % 9 === 4 ? 'manual' : 'scheduled', requestedByName: i % 9 === 4 ? 'Sarah Mitchell' : null, runDate: day, startedAt: day + 'T14:00:01', completedAt: day + 'T14:00:3' + (i % 10), outcome: i % 12 === 7 ? 'completed_with_failures' : 'completed', counts: { clients: 3, issued: 1 + (i % 2), nothingDue: 0, nothingBillable: 1 - (i % 2), skipped: 1, failed: i % 12 === 7 ? 1 : 0, excludedWeeks: i % 4, selfBillsIssued: i % 3 ? 1 : 0, selfBillsHeld: 0, notes: i % 5 === 1 ? 1 : 0 } }; }); };
 //#endif
 

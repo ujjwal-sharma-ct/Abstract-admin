@@ -314,3 +314,37 @@ parts are recorded in their own `DECISIONS.md`.
 Availability on an agency's candidate is refused with `CANDIDATE_NOT_IN_POOL` for every caller (slice 5 TSD §3.1.0), not `CANDIDATE_FIELD_NOT_ALLOWED`; the agency's *fieldnotallowed* copy names the job role and the legal hold only (review R5 follow-up, from the TSD check of the design pass).
 
 The proposal's branch, copied at submission and never moved (TSD §3.3.2 rule 6), is what Abstract's Proposal Review shows in its *Branch* field (Ujjwal Sharma, 2026-11-16, ruling B5-N4); the card's header line no longer repeats a branch. Seeded proposals take their candidate's seeded branch, as if copied when submitted.
+
+## 2026-12-04 — Slice 6 design pass: the money cycle (ruled by Ujjwal Sharma)
+
+The pass ran against project-docs `docs/slices/6/design/DESIGN-BRIEF.md` and the slice 6 Draft TSD (`tsd/slice-6` at
+`a4ab1d2`). Every ruling below was asked in the rulings format and taken on the recommended option; the full record,
+with the questions for the TSD, is project-docs `docs/slices/6/design/DELIVERY-NOTES.md`.
+
+0. **Starting point.** Branch `slice-6-design-pass` cut from `origin/slice-5-design-pass` (`1296f97` Abstract, `76bc4dd`
+   client, `02871d5` agency), not from `origin/restore-original-look`: the slice 5 pass, approved and copied to
+   project-docs, was never merged back into `restore-original-look`, and the money pages need its data and its mode.
+1. **The five money pages show slice 6 by repainting the export's own cards** in slice 6 mode (true figures, kernel
+   words); the export's static content stays in the file and shows in the full product. Affordances the contract lacks
+   (exports, Generate, Auto-Reconciliation, payment controls) are hidden with `data-s7-later`, never deleted. The
+   reconciliation card reads *Match status*; the agency's Overdue tile reads *Past its due date*.
+2. **The sample money history** (`scripts/build-slice6-proto.mjs`): run day Wednesday 14:00; ACM-00039 to ACM-00041
+   built from slices 4–5's priced weeks; TechForce's agreement ended 6 Oct (its self-bill held by the 7 Oct run),
+   renewed 8 Oct, TFR-00007 issued by Sarah Mitchell's manual run of 9 Oct; Nexus's agreement ended 31 Aug; counters
+   moved up at go-live (ACM-00039, ACM-CN-00003, TFR-00007). In slice 6 mode the organisation profile follows these dates.
+3. **An invoiced week reads `Invoiced`, an adjusted one `Adjusted`**, on every portal in slice 6 mode (slice 5's
+   *Approved* + *Invoiced* stand-in stays in slice 5 mode); the agency's statement of an adjusted week is version 2.
+4. **Three layout repairs apply in every mode**: the Invoicing and Backing report pages stack below 1024 px; the client's
+   Overdue tile wraps.
+5. **The Invoicing overview's Invoices / Self-bills tabs** show one register at a time; both cards stay.
+6. **The Adjust… dialog** is the whole week as one table with a required reason; Confirm needs a preview that matches.
+7. **Eight minor choices as drawn**: the client's note as a panel; the dispute box's 2,000-character counter; Acme's own
+   PO tagged *Overridden here*; dates as *7 Oct 2026*; the margin donut in the source colours; the panel's *Charge* /
+   *Agency pay* / *Worker pay* / *Margin* words and *Rides the next run*; the reason's help naming who reads it; the
+   client's tiles worked out from its own list.
+8. **A client reads an invoice or a note once Abstract has sent it** (a question for the TSD, which filters none): a
+   Generated document is absent from the client's list and its deep link answers not found.
+
+Markers from this pass: `data-s5-later` now marks a slice 6 part (shown in slice 6 mode and the full product);
+`data-s7-later` marks a slice 7+ part or one no contract carries (full product only). Every earlier `data-s5-later` was
+retagged `data-s7-later`, so no earlier mode shows anything new (checked: 429 slice 1–5 hub links read the same).

@@ -45,7 +45,7 @@
         }
     </script>
 </head>
-<body class="font-inter bg-slate-100 overflow-hidden">
+<body class="font-inter bg-slate-100 overflow-hidden" data-s6-page data-s1-states="default loading empty error denied nobreakdown large period exportready rendering unmatched">
 
 <div id="app-root" class="flex w-full" style="height: 100vh;">
 
@@ -275,7 +275,7 @@
                     <i class="fa-solid fa-file-excel text-xs"></i>
                     <span>Export XLSX</span>
                 </button>
-                <button id="print-btn" class="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-all hover:opacity-90 shadow-sm" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);">
+                <button id="print-btn" data-s7-later class="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-all hover:opacity-90 shadow-sm" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);">
                     <i class="fa-solid fa-print text-xs"></i>
                     <span>Print Report</span>
                 </button>
@@ -350,7 +350,7 @@
             </div>
 
             <!-- Main Content Grid -->
-            <div class="px-6 xl:px-8 py-4 flex gap-5">
+            <div class="px-6 xl:px-8 py-4 flex flex-col lg:flex-row gap-5">
 
                 <!-- Left: Main Report Content -->
                 <div id="backing-content-left" class="flex-1 min-w-0 flex flex-col gap-4">
@@ -836,7 +836,7 @@
                 </div>
 
                 <!-- Right Panel -->
-                <div id="backing-right-panel" class="w-72 xl:w-80 flex-shrink-0 flex flex-col gap-4">
+                <div id="backing-right-panel" class="w-full lg:w-72 xl:w-80 flex-shrink-0 flex flex-col gap-4">
 
                     <!-- Financial Summary Export Card -->
                     <div id="financial-summary-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -892,7 +892,7 @@
                             </div>
                             <div class="flex flex-col gap-2 p-3 rounded-xl bg-amber-50 border border-amber-100">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-amber-800">Spread (Gross Margin)</span>
+                                    <span class="text-xs font-bold text-amber-800">Spread (Margin)</span>
                                     <span class="text-sm font-bold text-amber-800">£42,920</span>
                                 </div>
                                 <div class="h-px bg-amber-100"></div>
@@ -1277,6 +1277,297 @@ document.addEventListener('keydown', function (e) {
 /* Structure changes: the sidebar item carries the pending count on every page (DESIGN-SPEC §5; absent when zero) */
 var S2_PENDING_COUNT = 5;
 document.addEventListener('s1:ready', function () { var c = document.getElementById('nav-sc-count'); if (c && S2_PENDING_COUNT > 0) { c.textContent = S2_PENDING_COUNT; c.classList.remove('hidden'); c.classList.add('inline-block'); c.setAttribute('aria-label', S2_PENDING_COUNT + ' waiting'); } });
+</script>
+<script src="slice6-proto.js"></script>
+<script>
+/* Slice 6 mode (slice 6 design pass, 2026-12-04): the backing report, drawn into the export's own cards. Abstract only;
+   it needs the backing-report key and the full rate breakdown (TSD §3.3.3 rule 4, §3.3.10). ?id=<invoice> (default
+   ACM-00041): one invoice's rows, totals, the match line, its self-bills and the exports; ?view=period: the period view,
+   the rows by period, client, agency and source (TSD §3.1.3). The export's static content stays in the file (the full
+   product). States: default loading empty error denied nobreakdown large period exportready rendering unmatched. */
+(function () {
+  if (!window.S6) return;
+  var $ = function (s, r) { return (r || document).querySelector(s); }, esc = S6.esc, money = S6.money;
+  var q = new URLSearchParams(location.search);
+  var ui = { id: q.get('id') || 'inv-41', view: q.get('view') === 'period' ? 'period' : 'invoice', period: '2026-10-04', agency: '', source: '', rowFilter: 'All', page: 1, state: 'default', exports: [] };
+  var orig = {}, PAGE = 20;
+  var REG = {
+    title: function () { return $('#header nav span.text-slate-700'); }, h1: function () { return $('#header h1'); },
+    pills: function () { return $('#header h1').parentNode; }, bar: function () { return $('#backing-action-bar'); }, kpi: function () { return $('#backing-kpi-strip'); },
+    rates: function () { return $('#rate-card-panel'); }, rows: function () { return $('#margin-breakdown-panel'); }, chart: function () { return $('#cost-bill-chart-card'); },
+    stat: function () { return $('#statutory-panel'); }, sum: function () { return $('#financial-summary-card'); }, donut: function () { return $('#margin-donut-card'); },
+    trend: function () { return $('#margin-trend-card'); }, quick: function () { return $('#backing-quick-actions'); }
+  };
+  function region(k) { var el = REG[k](); if (el && !(k in orig)) orig[k] = el.innerHTML; return el; }
+  REG.datechip = function () { var dc = $('#header .fa-calendar'); return dc && dc.closest('div'); };
+  function restore() { Object.keys(orig).forEach(function (k) { REG[k]().innerHTML = orig[k]; }); orig = {}; navActive(false); }
+  // the backing report is reached from Invoicing in slice 6 mode (its own sidebar link is hidden), so Invoicing reads as current
+  var navSaved = null;
+  function navActive(on) {
+    var a = $('#nav-invoicing'), b = $('#nav-backing-report'); if (!a || !b) return;
+    if (on && !navSaved) { navSaved = [a.className, a.getAttribute('style') || '', b.className, b.getAttribute('style') || '']; a.className = navSaved[2]; a.setAttribute('style', navSaved[3].replace(/display:[^;]*;?/g, '')); a.setAttribute('aria-current', 'page'); }
+    if (!on && navSaved) { a.className = navSaved[0]; a.setAttribute('style', navSaved[1]); a.removeAttribute('aria-current'); navSaved = null; }
+  }
+
+  // ---------- the rows of the view ----------
+  function report() {
+    var st = ui.state, b;
+    if (ui.view === 'period' || st === 'period' || st === 'empty') {
+      var pe = st === 'empty' ? '2026-10-11' : ui.period;
+      var rows = S6.backingRows({ periodEnd: pe, agencyId: ui.agency || undefined, source: ui.source || undefined });
+      var sbIds = {}; rows.forEach(function (r) { if (r.agencySelfBillId) sbIds[r.agencySelfBillId] = 1; });
+      b = { period: true, rows: rows, invoiceNumber: null, clientName: ui.client || 'All clients', periodEnd: pe, match: null, exportDocuments: [],
+        selfBills: S6.selfBills().filter(function (x) { return sbIds[x.id]; }).map(function (x) { return { id: x.id, selfBillNumber: x.selfBillNumber, agencyName: x.agencyName, status: x.status, netTotal: x.netTotal }; }) };
+    } else {
+      b = S6.backingReport(ui.id); if (!b) return null;
+      b.period = false;
+    }
+    if (st === 'large') { b.rows = S6.large.backingRows(260); }
+    if (st === 'unmatched' && !b.period) { b.rows.forEach(function (r) { if (r.agencyId) r.agencySelfBillId = null; }); b.match = { invoiceLinesEqualRows: true, selfBillsCoverAgencyRows: false, unmatchedRowCount: b.rows.filter(function (r) { return r.agencyId; }).length }; b.selfBills = []; }
+    b.exportDocuments = ui.exports.concat(b.exportDocuments || []);
+    if (st === 'exportready' && !b.exportDocuments.length) b.exportDocuments = [{ documentId: 'exp-1', format: 'xlsx', documentState: 'ready', createdAt: '2026-10-10T09:41:00' }];
+    if (st === 'rendering') b.exportDocuments = [{ documentId: 'exp-2', format: 'pdf', documentState: 'rendering', createdAt: '2026-10-10T09:42:00' }].concat(b.exportDocuments.filter(function (x) { return x.format !== 'pdf'; }));
+    return b;
+  }
+  function sum(rows, k) { return rows.reduce(function (t, r) { return t + (r[k] || 0); }, 0); }
+  function srcBadge(s) { var ag = s === 'Agency-sourced'; return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ' + (ag ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200') + '"><i class="fa-solid ' + (ag ? 'fa-handshake-angle' : 'fa-building-shield') + ' text-[9px]" aria-hidden="true"></i> ' + s + '</span>'; }
+  function kpi(id, label, value, sub, cls) { var b = $('#' + id + ' > div:last-child'); if (b) b.innerHTML = '<p class="text-xs text-slate-400">' + label + '</p>' + (ui.state === 'loading' ? '<span class="s6-skel" style="width:80px;height:14px;margin:4px 0"></span><span class="s6-skel" style="width:56px;height:10px"></span>' : '<p class="text-base font-bold ' + cls + ' s6-num">' + value + '</p><p class="text-xs font-medium text-slate-500">' + sub + '</p>'); }
+  function th(t, al, extra) { return '<th class="text-' + (al || 'left') + ' px-3 py-3 text-slate-500 font-semibold whitespace-nowrap ' + (extra || '') + '">' + t + '</th>'; }
+  function blockRow(cols, o) { return '<tr><td colspan="' + cols + '">' + S6.ui.block(o) + '</td></tr>'; }
+  var SEL = 'bg-transparent outline-none text-xs text-slate-600 font-medium cursor-pointer';
+  var CHIP = 'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium hover:border-blue-300 transition-colors';
+
+  // ---------- header and action bar ----------
+  function drawHeader(b) {
+    var per = b.period;
+    region('title').textContent = 'Backing report'; region('h1').textContent = per ? 'Backing report · by period' : 'Backing report';
+    document.title = 'Backing report';
+    var pills = region('pills').querySelectorAll(':scope > span');
+    var dc = $('#header .fa-calendar'); dc = dc && dc.closest('div'); if (dc) { if (!('datechip' in orig)) orig.datechip = dc.innerHTML; var dsp = dc.querySelector('span'); if (dsp) dsp.textContent = per ? 'w/e ' + S6.date(b.periodEnd) : S6.period(b.periodStart, b.periodEnd); }
+    navActive(true);
+    if (pills[0]) pills[0].classList.add('whitespace-nowrap'); pills[0].innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span> ' + (per ? S6.weekEnding(addDays(b.periodEnd, -6)) : esc(b.invoiceNumber));
+    if (pills[1]) pills[1].classList.add('whitespace-nowrap'), pills[1].textContent = per ? 'All invoices' : S6.period(b.periodStart, b.periodEnd);
+    var bar = region('bar'), left = bar.children[0], right = bar.children[1], seg = left.children[0];
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (x, i) { x.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ' + (i === 0 ? 'text-white' : 'text-slate-500 hover:text-slate-700 hover:bg-white'); x.style.background = i === 0 ? 'linear-gradient(135deg, #1D4ED8, #5B2E91)' : ''; x.setAttribute('aria-pressed', String(i === 0)); });
+    var chips = left.querySelectorAll(':scope > div.hidden');
+    if (chips[0]) { chips[0].className = CHIP; chips[0].innerHTML = per ? '<i class="fa-regular fa-calendar text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-period">Period</label><select id="s6-period" class="' + SEL + '"><option value="2026-10-04">w/e 4 Oct 2026</option><option value="2026-09-27">w/e 27 Sep 2026</option><option value="2026-09-20">w/e 20 Sep 2026</option><option value="2026-10-11">w/e 11 Oct 2026</option></select>'
+      : '<i class="fa-solid fa-file-invoice text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-inv">Invoice</label><select id="s6-inv" class="' + SEL + '">' + S6.invoices().map(function (i) { return '<option value="' + i.id + '">' + esc(i.invoiceNumber) + ' · ' + esc(i.clientName) + '</option>'; }).join('') + '</select>'; }
+    if (chips[1]) { chips[1].className = CHIP; chips[1].innerHTML = '<i class="fa-solid fa-building-user text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-agency">Agency</label><select id="s6-agency" class="' + SEL + '"' + (per ? '' : ' disabled title="Filters apply to the period view"') + '><option value="">All agencies</option><option value="techforce">TechForce Recruitment</option><option value="nexus">Nexus Talent</option></select>'; }
+    if (chips[2]) { chips[2].className = CHIP; chips[2].innerHTML = '<i class="fa-solid fa-filter text-slate-400 text-xs" aria-hidden="true"></i><label class="sr-only" for="s6-source">Source</label><select id="s6-source" class="' + SEL + '"' + (per ? '' : ' disabled title="Filters apply to the period view"') + '><option value="">All sources</option><option>Agency-sourced</option><option>Abstract-sourced</option></select>'; }
+    var a = $('#s6-period'), i = $('#s6-inv');
+    if (a) { a.value = ui.state === 'empty' ? '2026-10-11' : ui.period; a.onchange = function () { ui.period = this.value; ui.page = 1; draw(); }; }
+    if (i) { i.value = ui.id; i.onchange = function () { ui.id = this.value; ui.page = 1; draw(); }; }
+    $('#s6-agency').value = ui.agency; $('#s6-agency').onchange = function () { ui.agency = this.value; ui.page = 1; draw(); };
+    $('#s6-source').value = ui.source; $('#s6-source').onchange = function () { ui.source = this.value; ui.page = 1; draw(); };
+    // the export's three export buttons export this report (CSV, Excel, PDF); Print is full product only
+    var btns = right.querySelectorAll('button');
+    [['csv', 'Export CSV'], ['pdf', 'Export PDF'], ['xlsx', 'Export Excel']].forEach(function (f, n) { if (btns[n]) { btns[n].querySelector('span').textContent = f[1]; btns[n].onclick = function () { exportAs(f[0]); }; btns[n].disabled = per; btns[n].title = per ? 'Export one invoice’s report: choose it above' : ''; } });
+    var mode = $('#s6-view-link');
+    if (!mode) { mode = document.createElement('a'); mode.id = 's6-view-link'; mode.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-xs text-blue-700 font-semibold hover:bg-blue-100'; right.insertBefore(mode, right.firstChild); }
+    mode.href = per ? 'abstract.money.backing-report.html?id=' + ui.id : 'abstract.money.backing-report.html?view=period';
+    mode.innerHTML = '<i class="fa-solid ' + (per ? 'fa-file-invoice' : 'fa-calendar-week') + ' text-xs" aria-hidden="true"></i><span>' + (per ? 'One invoice' : 'By period') + '</span>';
+  }
+  function addDays(s, n) { var x = new Date(s + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function exportAs(fmt) {
+    var label = { csv: 'CSV', pdf: 'PDF', xlsx: 'Excel' }[fmt], doc = { documentId: 'exp-' + Date.now(), format: fmt, documentState: 'rendering', createdAt: S6.TODAY + 'T' + new Date().toTimeString().slice(0, 8) };
+    ui.exports.unshift(doc); S1.toast('Preparing the ' + label + ' export. It appears in the panel when it is ready.', 'info'); draw();
+    setTimeout(function () { doc.documentState = 'ready'; S6.act.exportReport(ui.id, fmt); ui.exports = ui.exports.filter(function (x) { return x !== doc; }); draw(); S1.toast('The ' + label + ' export is ready. It is kept for 30 days.', 'success'); }, 1600);
+  }
+
+  // ---------- KPI strip ----------
+  function drawKpis(b) {
+    region('kpi'); var r = b.rows, on = r.filter(function (x) { return x.onInvoice; }), ag = r.filter(function (x) { return x.agencyId; }), none = !r.length;
+    var cand = {}; r.forEach(function (x) { cand[x.candidateName] = 1; });
+    kpi('kpi-gross-bill', b.period ? 'Client cost (on invoices)' : 'Invoice net', none ? '—' : money(sum(on, 'clientCost')), none ? 'No rows' : on.length + ' rows on ' + (b.period ? 'invoices' : 'the invoice'), 'text-slate-900');
+    kpi('kpi-agency-cost', 'Agency cost', none ? '—' : money(sum(ag, 'agencyCost')), ag.length + ' Agency-sourced rows', 'text-purple-700');
+    kpi('kpi-total-margin', 'Abstract margin', none ? '—' : money(sum(r, 'margin')), none ? '' : (sum(on, 'clientCost') ? (sum(r, 'margin') / sum(on, 'clientCost') * 100).toFixed(2) + '% of client cost' : ''), 'text-amber-700');
+    kpi('kpi-net-margin', 'Agency net margin', ag.length ? money(sum(ag, 'agencyNetMargin')) : '—', 'Informational · Agency-sourced', 'text-slate-700');
+    kpi('kpi-contractors', 'Candidates', none ? '—' : String(Object.keys(cand).length), r.length + ' rows', 'text-slate-900');
+    kpi('kpi-total-hours', 'Hours', none ? '—' : S6.hours(sum(r, 'hours')), 'Worked and absence', 'text-slate-900');
+  }
+
+  // ---------- rates on this invoice (the export's Rate Card Inputs panel) ----------
+  function drawRates(b) {
+    var p = region('rates'); p.querySelector('p.text-sm').textContent = 'Rates on these rows';
+    p.querySelector('p.text-xs').textContent = 'Charge, agency pay and worker pay rates as priced on the worked date';
+    var edit = p.querySelector('button'); if (edit) edit.setAttribute('data-s7-later', ''), edit.style.setProperty('display', 'none', 'important');
+    var by = {}; b.rows.forEach(function (r) { var k = r.bookingReference + '|' + r.jobRoleWorkedTitle + '|' + r.shiftName + '|' + r.hourType + '|' + r.chargeRate; if (!by[k]) by[k] = r; });
+    var list = Object.keys(by).map(function (k) { return by[k]; }).slice(0, 12), frame = p.querySelector('.overflow-x-auto');
+    frame.setAttribute('role', 'region'); frame.setAttribute('aria-label', 'Rates on these rows'); frame.setAttribute('tabindex', '0');
+    frame.innerHTML = '<table class="w-full text-xs"><thead><tr style="background: linear-gradient(135deg, rgba(15,26,62,0.05), rgba(23,37,84,0.04));">' +
+      ['Candidate', 'Source', 'Role · Shift', 'Hour type'].map(function (t) { return '<th class="text-left px-4 py-3 text-slate-500 font-semibold border-b border-slate-200 whitespace-nowrap">' + t + '</th>'; }).join('') +
+      ['Charge rate', 'Agency pay rate', 'Worker pay rate'].map(function (t) { return '<th class="text-right px-4 py-3 text-slate-500 font-semibold border-b border-slate-200 whitespace-nowrap">' + t + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (ui.state === 'loading' ? S6.ui.skelRows(4, 7) : !list.length ? blockRow(7, { title: 'No rates to show', body: 'No row for this period.' }) : list.map(function (r) {
+        return '<tr class="border-b border-slate-100"><td class="px-4 py-3"><p class="font-semibold text-slate-700 whitespace-nowrap">' + esc(r.candidateName) + '</p><p class="text-slate-500">' + esc(r.bookingReference) + '</p></td><td class="px-4 py-3">' + srcBadge(r.source) + '</td>' +
+          '<td class="px-4 py-3 text-slate-600 whitespace-nowrap">' + esc(r.jobRoleWorkedTitle) + ' · ' + esc(r.shiftName) + '</td><td class="px-4 py-3 text-slate-600">' + S6.HOUR[r.hourType] + '</td>' +
+          '<td class="px-4 py-3 text-right font-semibold text-blue-700 s6-num">' + S6.rate(r.chargeRate) + '</td><td class="px-4 py-3 text-right text-purple-700 s6-num">' + (r.agencyPayRate == null ? '<span class="text-slate-400">—</span>' : S6.rate(r.agencyPayRate)) + '</td><td class="px-4 py-3 text-right text-slate-600 s6-num">' + S6.rate(r.workerPayRate) + '</td></tr>';
+      }).join('')) + '</tbody></table>';
+    // anything else the export's panel carried below its table stays (none in slice 6 mode)
+    Array.prototype.forEach.call(p.children, function (c, n) { if (n > 1) c.style.display = 'none'; });
+  }
+
+  // ---------- the rows (the export's Margin Breakdown table) ----------
+  var VROW = 41, VH = 560;
+  function rowHtml(r, n) {
+    var m = r.margin, neg = function (v) { return v == null ? '<span class="text-slate-400">—</span>' : '<span class="s6-num' + (v < 0 ? ' s6-neg' : '') + '">' + money(v) + '</span>'; };
+    return '<tr class="border-b border-slate-100 hover:bg-amber-50/20 transition-colors' + (n % 2 ? ' bg-slate-50/30' : '') + '" style="height:' + VROW + 'px">' +
+      '<td class="px-3 py-2 text-slate-600 whitespace-nowrap">' + S6.dayDate(r.date) + (r.priorPeriod ? '<span class="block text-[11px] text-slate-500">Prior period</span>' : '') + '</td>' +
+      '<td class="px-3 py-2 whitespace-nowrap"><p class="font-semibold text-slate-700">' + esc(r.candidateName) + '</p><p class="text-slate-500">' + esc(r.bookingReference) + '</p></td>' +
+      '<td class="px-3 py-2">' + srcBadge(r.source) + '</td><td class="px-3 py-2 text-slate-600 whitespace-nowrap">' + esc(r.supplyingParty) + (r.agencyOrgNodeName ? '<span class="block text-[11px] text-slate-500">' + esc(r.agencyOrgNodeName) + '</span>' : '') + '</td>' +
+      '<td class="px-3 py-2 text-slate-600 whitespace-nowrap">' + esc(r.orgNodeName) + '<span class="block text-[11px] text-slate-500">' + esc(r.costCentreReference || '—') + '</span></td>' +
+      '<td class="px-3 py-2 text-slate-600 whitespace-nowrap">' + esc(r.jobRoleWorkedTitle) + '<span class="block text-[11px] text-slate-500">' + esc(r.shiftName) + '</span></td>' +
+      '<td class="px-3 py-2 text-slate-600 whitespace-nowrap">' + S6.HOUR[r.hourType] + (r.costBearer ? '<span class="block text-[11px] text-slate-500">Borne by ' + esc(r.costBearer) + '</span>' : '') + '</td>' +
+      '<td class="px-3 py-2 text-right text-slate-700 s6-num">' + S6.hours(r.hours) + '</td><td class="px-3 py-2 text-right text-slate-600 s6-num">' + S6.rate(r.chargeRate) + '</td><td class="px-3 py-2 text-right font-bold text-blue-700 s6-num">' + money(r.clientCost) + '</td>' +
+      '<td class="px-3 py-2 text-right text-slate-600 s6-num">' + (r.agencyPayRate == null ? '<span class="text-slate-400">—</span>' : S6.rate(r.agencyPayRate)) + '</td><td class="px-3 py-2 text-right text-purple-700 font-semibold">' + neg(r.agencyCost) + '</td>' +
+      '<td class="px-3 py-2 text-right text-slate-600 s6-num">' + S6.rate(r.workerPayRate) + '</td><td class="px-3 py-2 text-right text-slate-600">' + neg(r.workerGrossPay) + '</td>' +
+      ['employerNi', 'wtrAccrual', 'pension', 'apprenticeshipLevy'].map(function (k) { return '<td class="px-3 py-2 text-right text-slate-500 bg-indigo-50/30">' + (r.agencyId ? '<span class="text-slate-400" title="The agency bears statutory costs on its own payroll">—</span>' : neg(r[k])) + '</td>'; }).join('') +
+      '<td class="px-3 py-2 text-right font-semibold text-slate-700">' + neg(r.cost) + '</td><td class="px-3 py-2 text-right font-bold text-amber-700">' + neg(m) + '</td><td class="px-3 py-2 text-right text-slate-600">' + neg(r.agencyNetMargin) + '</td>' +
+      '<td class="px-3 py-2 text-center">' + (r.onInvoice ? '<i class="fa-solid fa-check text-emerald-600" aria-label="On the invoice"></i>' : '<span class="text-[11px] text-slate-500">Not invoiced</span>') + '</td>' +
+      '<td class="px-3 py-2 whitespace-nowrap">' + (r.agencyId ? (r.agencySelfBillId ? '<a class="text-purple-700 font-semibold hover:underline" href="abstract.money.self-bill-detail.html?id=' + r.agencySelfBillId + '">' + (r.agencySelfBillId === 'sb-7' ? 'TFR-00007' : 'Self-bill') + '</a>' : '<span class="text-amber-700 font-semibold"><i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i> On no self-bill</span>') : '<span class="text-slate-400">—</span>') + '</td></tr>';
+  }
+  var COLS = 24;
+  function drawRows(b) {
+    var p = region('rows'), all = b.rows;
+    p.querySelector('p.text-sm').textContent = 'Rows: one per candidate per day';
+    p.querySelector('p.text-xs').textContent = (b.period ? 'w/e ' + S6.date(b.periodEnd) + ' · ' : esc(b.invoiceNumber || '') + ' · ') + all.length + ' rows · charge, pay, statutory costs and margin';
+    var seg = p.querySelector('.bg-slate-100.rounded-lg');
+    var rows = all.filter(function (r) { return ui.rowFilter === 'All' || r.source === ui.rowFilter; });
+    seg.innerHTML = ['All', 'Agency-sourced', 'Abstract-sourced'].map(function (f) { var on = ui.rowFilter === f; return '<button type="button" data-rf="' + f + '" aria-pressed="' + on + '" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ' + (on ? 'text-white' : 'text-slate-500 hover:text-slate-700 hover:bg-white') + '"' + (on ? ' style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);"' : '') + '>' + f + '</button>'; }).join('');
+    seg.parentNode.parentNode.classList.add('flex-wrap', 'gap-3');
+    Array.prototype.forEach.call(seg.querySelectorAll('[data-rf]'), function (x) { x.onclick = function () { ui.rowFilter = x.dataset.rf; ui.page = 1; draw(); }; });
+    var frame = p.querySelector('.overflow-x-auto'); frame.setAttribute('role', 'region'); frame.setAttribute('aria-label', 'Backing report rows'); frame.setAttribute('tabindex', '0');
+    var virt = rows.length > 200;
+    frame.style.maxHeight = virt ? VH + 'px' : ''; frame.style.overflowY = virt ? 'auto' : '';
+    var head = '<thead style="position:sticky;top:0;z-index:1"><tr class="bg-slate-50"><th colspan="14" class="border-b border-slate-200"></th><th colspan="4" class="px-3 pt-2 text-center text-[11px] font-semibold text-indigo-700 uppercase tracking-wider bg-indigo-50 border-b border-indigo-100">Statutory costs · share of day</th><th colspan="6" class="border-b border-slate-200"></th></tr>' +
+      '<tr class="bg-slate-50 border-b border-slate-200">' + th('Date') + th('Candidate') + th('Source') + th('Supplying party') + th('Unit · cost centre') + th('Role · Shift') + th('Hour type') + th('Hours', 'right') + th('Charge rate', 'right') + th('Client cost', 'right') +
+      th('Agency pay rate', 'right') + th('Agency cost', 'right') + th('Worker pay rate', 'right') + th('Worker gross pay', 'right') + th('Employer’s NI', 'right', 'bg-indigo-50/50') + th('WTR', 'right', 'bg-indigo-50/50') + th('Pension', 'right', 'bg-indigo-50/50') + th('Levy', 'right', 'bg-indigo-50/50') +
+      th('Cost', 'right') + th('Margin', 'right') + th('Agency net margin', 'right') + th('On invoice', 'center') + th('Self-bill') + '</tr></thead>';
+    var body;
+    if (ui.state === 'loading') body = S6.ui.skelRows(6, COLS);
+    else if (ui.state === 'error') body = blockRow(COLS, { tone: 'error', title: 'The backing report could not be loaded.', body: 'The service did not answer in time (503). Nothing has changed.', retry: true });
+    else if (!rows.length) body = blockRow(COLS, { title: 'No rows for this period', body: b.period ? 'No week of this period has been invoiced yet. The next run is Wed 14 Oct 2026, 14:00.' : 'Clear the filter to see every row.', icon: 'fa-table-cells-large' });
+    else if (virt) body = '';
+    else body = rows.slice((ui.page - 1) * PAGE, ui.page * PAGE).map(rowHtml).join('');
+    var foot = !rows.length || /loading|error/.test(ui.state) ? '' : '<tfoot><tr style="background: linear-gradient(135deg, rgba(15,26,62,0.06), rgba(23,37,84,0.04));"><td colspan="7" class="px-3 py-3"><span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Totals (' + rows.length + ' rows)</span></td>' +
+      '<td class="px-3 py-3 text-right font-bold text-slate-700 s6-num">' + S6.hours(sum(rows, 'hours')) + '</td><td></td><td class="px-3 py-3 text-right font-bold text-blue-800 s6-num">' + money(sum(rows, 'clientCost')) + '</td><td></td><td class="px-3 py-3 text-right font-bold text-purple-800 s6-num">' + money(sum(rows.filter(function (r) { return r.agencyId; }), 'agencyCost')) + '</td><td></td>' +
+      '<td class="px-3 py-3 text-right font-bold text-slate-700 s6-num">' + money(sum(rows.filter(function (r) { return !r.agencyId; }), 'workerGrossPay')) + '</td>' + ['employerNi', 'wtrAccrual', 'pension', 'apprenticeshipLevy'].map(function (k) { return '<td class="px-3 py-3 text-right font-bold text-slate-600 s6-num bg-indigo-50/30">' + money(sum(rows.filter(function (r) { return !r.agencyId; }), k)) + '</td>'; }).join('') +
+      '<td class="px-3 py-3 text-right font-bold text-slate-700 s6-num">' + money(sum(rows, 'cost')) + '</td><td class="px-3 py-3 text-right font-bold text-amber-700 s6-num">' + money(sum(rows, 'margin')) + '</td><td class="px-3 py-3 text-right font-bold text-slate-600 s6-num">' + (rows.some(function (r) { return r.agencyId; }) ? money(sum(rows.filter(function (r) { return r.agencyId; }), 'agencyNetMargin')) : '—') + '</td><td colspan="2"></td></tr></tfoot>';
+    frame.innerHTML = '<table class="w-full text-xs">' + head + '<tbody' + (virt ? ' data-vbody>' : '>' + body) + '</tbody>' + foot + '</table>';
+    var pager = p.querySelector(':scope > div.px-5.py-3');
+    if (pager) pager.outerHTML = '<div class="px-5 py-3 border-t border-slate-100" data-s6-pagerbox></div>';
+    var box = p.querySelector('[data-s6-pagerbox]');
+    if (box) {
+      box.innerHTML = virt ? '<span class="text-xs text-slate-500">' + rows.length + ' rows · scroll the table: past 200 rows it draws only the rows in view</span>' : rows.length > PAGE && !/loading|error/.test(ui.state) ? S6.ui.pager(rows.length, ui.page, PAGE).replace(/^<div class="px-5 py-3 border-t border-slate-100 /, '<div class="') : '';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-s6-page]'), function (x) { x.onclick = function () { ui.page = +x.dataset.s6Page; draw(); }; });
+    }
+    if (virt) {
+      var tb = frame.querySelector('[data-vbody]');
+      var paint = function () { var top = frame.scrollTop, first = Math.max(0, Math.floor(top / VROW) - 5), last = Math.min(rows.length, first + Math.ceil(VH / VROW) + 10);
+        tb.innerHTML = '<tr style="height:' + first * VROW + 'px"><td colspan="' + COLS + '"></td></tr>' + rows.slice(first, last).map(function (r, n) { return rowHtml(r, first + n); }).join('') + '<tr style="height:' + (rows.length - last) * VROW + 'px"><td colspan="' + COLS + '"></td></tr>'; };
+      frame.onscroll = paint; paint();
+    } else frame.onscroll = null;
+  }
+
+  // ---------- chart, statutory panel ----------
+  function drawChart(b) {
+    var c = region('chart'); c.querySelector('h3').innerHTML = '<i class="fa-solid fa-chart-column text-blue-600 text-sm" aria-hidden="true"></i> Client cost vs cost vs margin · by candidate';
+    var leg = c.querySelectorAll('h3 + div span.text-xs'); if (leg.length === 3) { leg[0].textContent = 'Client cost'; leg[1].textContent = 'Cost'; leg[2].textContent = 'Margin'; }
+    var el = $('#cost-bill-chart'); if (!window.Plotly) return; try { Plotly.purge(el); } catch (e) { /* none */ }
+    if (/loading|error/.test(ui.state) || !b.rows.length) { el.innerHTML = ui.state === 'loading' ? '<div class="p-6"><span class="s6-skel" style="height:180px"></span></div>' : '<div class="flex items-center justify-center h-full text-slate-500 text-xs">Nothing to chart</div>'; return; }
+    el.innerHTML = ''; var by = {}; b.rows.forEach(function (r) { var k = r.candidateName; by[k] = by[k] || { bill: 0, cost: 0, m: 0 }; by[k].bill += r.clientCost; by[k].cost += r.cost; by[k].m += r.margin; });
+    var names = Object.keys(by).slice(0, 8), f = function (k) { return names.map(function (n) { return by[n][k] / 100; }); };
+    var bar = function (name, y, c) { return { type: 'bar', name: name, x: names, y: y, marker: { color: c }, hovertemplate: name + ': £%{y:,.2f}<extra></extra>' }; };
+    Plotly.newPlot(el, [bar('Client cost', f('bill'), '#1D4ED8'), bar('Cost', f('cost'), '#5B2E91'), bar('Margin', f('m'), '#F59E0B')], { barmode: 'group', margin: { t: 16, r: 16, b: 48, l: 60 }, plot_bgcolor: '#fff', paper_bgcolor: '#fff', xaxis: { tickfont: { size: 10, color: '#64748b', family: 'Inter' } }, yaxis: { gridcolor: '#f1f5f9', tickprefix: '£', tickfont: { size: 10, color: '#64748b', family: 'Inter' } }, showlegend: false }, { responsive: true, displayModeBar: false });
+  }
+  function drawStat(b) {
+    var p = region('stat'), ab = b.rows.filter(function (r) { return !r.agencyId; }), ag = b.rows.filter(function (r) { return r.agencyId; });
+    p.querySelector('p.text-sm').innerHTML = 'Margin &amp; statutory breakdown';
+    p.querySelector('p.text-xs').textContent = 'Agency-sourced: charge − agency pay · Abstract-sourced: charge − worker pay and statutory costs';
+    var pill = p.querySelector('span.text-indigo-300'); if (pill) pill.textContent = 'Abstract margin: ' + money(sum(b.rows, 'margin'));
+    var logic = p.querySelector('.p-4.rounded-xl.bg-slate-50');
+    if (logic) logic.innerHTML = '<p class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-calculator text-indigo-500 text-xs" aria-hidden="true"></i> How each row’s margin is worked out</p><div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-600">' +
+      '<div class="p-2.5 rounded-lg bg-white border border-slate-200">Client cost = Hours × Charge rate</div><div class="p-2.5 rounded-lg bg-white border border-slate-200">Agency cost = Hours × Agency pay rate</div><div class="p-2.5 rounded-lg bg-white border border-slate-200">Agency-sourced margin = Client cost − Agency cost</div></div>' +
+      '<p class="text-xs text-slate-500 mt-2" style="line-height:1.6">Abstract-sourced margin = Client cost − (Worker gross pay + Employer’s NI + WTR + Pension + Apprenticeship Levy). The statutory costs are worked out per day; each row carries its <strong>share of the day</strong> by hours, so a day’s rows add up to the day. Abstract’s remuneration is the spread and its statutory breakdown, never a percentage.</p>' +
+      '<a href="abstract.configuration.system-settings.html" class="inline-flex items-center gap-1.5 px-2.5 py-1 mt-2 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-gears text-[10px]" aria-hidden="true"></i> Statutory rates sourced from System Configuration</a>';
+    var cards = p.querySelectorAll('.grid.grid-cols-2 > div');
+    var vals = [['Agency-sourced margin', money(sum(ag, 'margin')), 'Charge − agency pay'], ['Employer’s NI', money(sum(ab, 'employerNi')), 'share of day'], ['WTR', money(sum(ab, 'wtrAccrual')), 'share of day'], ['Pension', money(sum(ab, 'pension')), 'share of day'], ['Apprenticeship Levy', money(sum(ab, 'apprenticeshipLevy')), 'share of day'], ['Abstract-sourced margin', money(sum(ab, 'margin')), 'after statutory costs']];
+    Array.prototype.forEach.call(cards, function (c, n) { var v = vals[n]; if (!v) return; var s = c.querySelectorAll('span'); s[0].textContent = v[0]; s[1].textContent = ui.state === 'loading' ? '…' : v[1]; s[1].classList.add('s6-num'); s[2].textContent = v[2]; });
+    var note = p.querySelector('.bg-indigo-50.border-indigo-100 p'); if (note) note.innerHTML = '<span class="font-semibold">Abstract-sourced</span> rows carry the worker’s pay and Abstract’s statutory costs; <span class="font-semibold">Agency-sourced</span> rows carry the agency’s cost, and the agency bears statutory costs on its own payroll. Its net margin is shown for information.';
+  }
+
+  // ---------- right panel ----------
+  function drawSummary(b) {
+    var c = region('sum'); c.querySelector('p.text-xs.font-bold').textContent = b.period ? 'Totals' : 'Totals, match and exports';
+    c.querySelector('p.text-xs.text-white\\/40').textContent = b.period ? 'w/e ' + S6.date(b.periodEnd) : esc(b.invoiceNumber) + ' · ' + esc(b.clientName);
+    var body = c.children[1], r = b.rows, ag = r.filter(function (x) { return x.agencyId; }), on = r.filter(function (x) { return x.onInvoice; });
+    if (ui.state === 'loading') { body.innerHTML = '<div class="p-1 flex flex-col gap-2"><span class="s6-skel"></span><span class="s6-skel" style="width:60%"></span><span class="s6-skel" style="width:75%"></span></div>'; return; }
+    var line = function (l, v) { return '<div class="flex items-center justify-between text-xs"><span class="text-slate-600">' + l + '</span><span class="font-semibold text-slate-700 s6-num">' + v + '</span></div>'; };
+    var m = b.match, matchHtml = '';
+    if (m) matchHtml = '<div class="flex flex-col gap-2 p-3 rounded-xl ' + (m.invoiceLinesEqualRows && m.selfBillsCoverAgencyRows ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-200') + '"><span class="text-xs font-bold text-slate-800">Match</span>' +
+      '<p class="text-xs flex items-start gap-1.5 ' + (m.invoiceLinesEqualRows ? 'text-emerald-800' : 'text-red-800') + '"><i class="fa-solid ' + (m.invoiceLinesEqualRows ? 'fa-circle-check' : 'fa-circle-xmark') + ' mt-0.5" aria-hidden="true"></i>' + (m.invoiceLinesEqualRows ? 'The invoice’s lines equal the client cost of its rows (' + money(sum(on, 'clientCost')) + ').' : 'The invoice’s lines and its rows differ.') + '</p>' +
+      '<p class="text-xs flex items-start gap-1.5 ' + (m.selfBillsCoverAgencyRows ? 'text-emerald-800' : 'text-amber-800') + '"><i class="fa-solid ' + (m.selfBillsCoverAgencyRows ? 'fa-circle-check' : 'fa-triangle-exclamation') + ' mt-0.5" aria-hidden="true"></i>' + (!ag.length ? 'No Agency-sourced row: no self-bill is due.' : m.selfBillsCoverAgencyRows ? 'Every Agency-sourced row is on a self-bill.' : m.unmatchedRowCount + ' Agency-sourced rows are on no self-bill yet.') + '</p></div>';
+    var sbs = (b.selfBills || []).length ? '<div class="flex flex-col gap-2 p-3 rounded-xl bg-purple-50 border border-purple-100"><span class="text-xs font-bold text-purple-800">Self-bills for these rows</span>' + b.selfBills.map(function (s) { return '<a href="abstract.money.self-bill-detail.html?id=' + s.id + '" class="flex items-center justify-between gap-2 text-xs"><span class="font-mono font-semibold text-purple-700 hover:underline">' + esc(s.selfBillNumber) + '</span><span class="text-slate-600 truncate">' + esc(s.agencyName) + '</span>' + S6.ui.selfBillBadge(s.status, true) + '<span class="font-semibold text-slate-700 s6-num">' + money(s.netTotal) + '</span></a>'; }).join('') + '</div>' : '';
+    var docs = b.period ? '<p class="text-xs text-slate-500">Exports are per invoice: open one invoice’s report to export it.</p>' : '<div class="flex flex-col gap-2"><span class="text-xs font-bold text-slate-700">Exports</span>' +
+      ['pdf', 'csv', 'xlsx'].map(function (f, n) { return '<button type="button" data-exp="' + f + '" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-all ' + (n ? 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600' : 'text-white hover:opacity-90 shadow-sm" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);') + '"><i class="fa-solid ' + { pdf: 'fa-file-pdf', csv: 'fa-file-csv', xlsx: 'fa-file-excel' }[f] + ' text-xs" aria-hidden="true"></i><span>Export ' + { pdf: 'PDF', csv: 'CSV', xlsx: 'Excel workbook' }[f] + '</span></button>'; }).join('') +
+      (b.exportDocuments.length ? '<div class="flex flex-col gap-2 mt-1">' + b.exportDocuments.slice(0, 3).map(function (d) { return '<div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-600">' + { pdf: 'PDF', csv: 'CSV', xlsx: 'Excel' }[d.format] + ' · ' + S6.dateTime(d.createdAt) + '</span>' + S6.ui.doc({ state: d.documentState, label: 'Download', file: 'backing-report-' + (b.invoiceNumber || '').toLowerCase() + '.' + d.format }) + '</div>'; }).join('') + '<p class="text-[11px] text-slate-500">An export is kept for 30 days.</p></div>' : '') + '</div>';
+    body.innerHTML = (ui.state === 'error' ? S6.ui.block({ tone: 'error', title: 'Totals unavailable', body: 'The report did not load.' }) :
+      '<div class="flex flex-col gap-2 p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-800">' + (b.period ? 'Client cost on invoices' : 'Invoice net') + '</span><span class="text-sm font-bold text-blue-800 s6-num">' + money(sum(on, 'clientCost')) + '</span></div><div class="h-px bg-blue-100"></div>' +
+      line('Hours', S6.hours(sum(r, 'hours'))) + line('Rows', r.length + (r.length - on.length ? ' (' + (r.length - on.length) + ' not invoiced)' : '')) + '</div>' +
+      '<div class="flex flex-col gap-2 p-3 rounded-xl bg-purple-50 border border-purple-100"><div class="flex items-center justify-between"><span class="text-xs font-bold text-purple-800">Agency cost</span><span class="text-sm font-bold text-purple-800 s6-num">' + money(sum(ag, 'agencyCost')) + '</span></div><div class="h-px bg-purple-100"></div>' +
+      line('Agency-sourced client cost', money(sum(ag, 'clientCost'))) + line('Self-bill net', money((b.selfBills || []).reduce(function (t, s) { return t + s.netTotal; }, 0))) + '</div>' +
+      '<div class="flex flex-col gap-2 p-3 rounded-xl bg-amber-50 border border-amber-100"><div class="flex items-center justify-between"><span class="text-xs font-bold text-amber-800">Abstract margin</span><span class="text-sm font-bold text-amber-800 s6-num">' + money(sum(r, 'margin')) + '</span></div><div class="h-px bg-amber-100"></div>' +
+      line('Agency net margin (informational)', ag.length ? money(sum(ag, 'agencyNetMargin')) : '—') + '</div>' + matchHtml + sbs + docs);
+    Array.prototype.forEach.call(body.querySelectorAll('[data-exp]'), function (x) { x.onclick = function () { exportAs(x.dataset.exp); }; });
+  }
+  function drawDonut(b) {
+    var c = region('donut'); c.querySelector('h4').innerHTML = '<i class="fa-solid fa-chart-pie text-amber-500 text-xs" aria-hidden="true"></i> Margin by booking source';
+    var ag = sum(b.rows.filter(function (r) { return r.agencyId; }), 'margin'), ab = sum(b.rows.filter(function (r) { return !r.agencyId; }), 'margin'), t = ag + ab || 1;
+    var list = c.querySelector('.mt-2'); if (list) list.innerHTML = [['Agency-sourced', ag, 'bg-teal-500'], ['Abstract-sourced', ab, 'bg-indigo-500']].map(function (x) { return '<div class="flex items-center justify-between text-xs"><div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ' + x[2] + ' inline-block"></span><span class="text-slate-600">' + x[0] + '</span></div><span class="font-bold text-slate-700 s6-num">' + money(x[1]) + ' (' + (x[1] / t * 100).toFixed(1) + '%)</span></div>'; }).join('');
+    var el = $('#margin-donut'); if (!window.Plotly) return; try { Plotly.purge(el); } catch (e) { /* none */ } el.innerHTML = '';
+    if (/loading|error/.test(ui.state) || !b.rows.length) { el.innerHTML = '<div class="flex items-center justify-center h-full text-slate-500 text-xs">' + (ui.state === 'loading' ? 'Loading…' : 'No margin to show') + '</div>'; return; }
+    Plotly.newPlot(el, [{ type: 'pie', labels: ['Agency-sourced', 'Abstract-sourced'], values: [Math.max(ag, 0) / 100, Math.max(ab, 0) / 100], hole: 0.62, sort: false, marker: { colors: ['#14b8a6', '#6366f1'] }, textinfo: 'none', hovertemplate: '%{label}: £%{value:,.2f}<extra></extra>' }], { margin: { t: 8, r: 8, b: 8, l: 8 }, paper_bgcolor: 'transparent', showlegend: false }, { responsive: true, displayModeBar: false });
+  }
+  function drawTrend() {
+    var c = region('trend'); c.querySelector('h4').innerHTML = '<i class="fa-solid fa-chart-line text-emerald-500 text-xs" aria-hidden="true"></i> Abstract margin by week';
+    var pill = c.querySelector('h4 + span'); if (pill) pill.textContent = '3 weeks';
+    var el = $('#margin-trend-chart'); if (!window.Plotly) return; try { Plotly.purge(el); } catch (e) { /* none */ } el.innerHTML = '';
+    if (/loading|error/.test(ui.state)) { el.innerHTML = '<div class="flex items-center justify-center h-full text-slate-500 text-xs">' + (ui.state === 'loading' ? 'Loading…' : 'Unavailable') + '</div>'; return; }
+    var ids = ['inv-39', 'inv-40', 'inv-41'], y = ids.map(function (id) { var r = S6.backingReport(id); return r ? r.totals.abstractMargin / 100 : 0; });
+    Plotly.newPlot(el, [{ type: 'scatter', mode: 'lines+markers', x: ['w/e 20 Sep', 'w/e 27 Sep', 'w/e 4 Oct'], y: y, line: { color: '#10B981', width: 2.5 }, marker: { size: 5, color: '#10B981' }, fill: 'tozeroy', fillcolor: 'rgba(16,185,129,0.08)', hovertemplate: '£%{y:,.2f}<extra></extra>' }], { margin: { t: 10, r: 14, b: 28, l: 46 }, paper_bgcolor: '#fff', plot_bgcolor: '#fff', xaxis: { tickfont: { size: 9, color: '#64748b' } }, yaxis: { tickprefix: '£', gridcolor: '#f1f5f9', tickfont: { size: 9, color: '#64748b' } }, showlegend: false }, { responsive: true, displayModeBar: false });
+  }
+  function drawQuick(b) {
+    var c = region('quick'), qa = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-medium transition-colors ';
+    c.children[1].innerHTML = (b.period ? '' : '<a href="abstract.money.invoice-detail.html?id=' + ui.id + '" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white text-xs font-semibold transition-all hover:opacity-90 shadow-sm" style="background: linear-gradient(135deg, #1D4ED8, #5B2E91);"><i class="fa-solid fa-file-invoice text-xs" aria-hidden="true"></i><span>Open ' + esc(b.invoiceNumber) + '</span></a>') +
+      ((b.selfBills || []).length ? '<a href="abstract.money.self-bill-detail.html?id=' + b.selfBills[0].id + '" class="' + qa + 'border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100"><i class="fa-solid fa-hand-holding-dollar text-xs" aria-hidden="true"></i><span>Open ' + esc(b.selfBills[0].selfBillNumber) + '</span></a>' : '') +
+      '<a href="abstract.money.backing-report.html?' + (b.period ? 'id=inv-41' : 'view=period') + '" class="' + qa + 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"><i class="fa-solid ' + (b.period ? 'fa-file-invoice' : 'fa-calendar-week') + ' text-xs" aria-hidden="true"></i><span>' + (b.period ? 'One invoice’s report' : 'The rows by period') + '</span></a>' +
+      '<a href="abstract.money.invoicing-self-bill.html" class="' + qa + 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600"><i class="fa-solid fa-file-invoice-dollar text-xs" aria-hidden="true"></i><span>Go to Invoicing</span></a>';
+  }
+
+  // ---------- the 403 states ----------
+  function denied(kind) {
+    var main = $('#backing-main'), d = $('#s6-denied');
+    Array.prototype.forEach.call(main.children, function (c) { if (c.id !== 's6-denied') c.style.display = kind ? 'none' : ''; });
+    $('#backing-action-bar').style.display = kind ? 'none' : '';
+    if (!kind) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('section'); d.id = 's6-denied'; d.className = 'p-6'; main.appendChild(d); }
+    var nb = kind === 'nobreakdown';
+    d.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center max-w-xl mx-auto mt-2 sm:mt-6" aria-labelledby="t-denied"><div class="w-14 h-14 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-lock text-xl" aria-hidden="true"></i></div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Error 403 · No permission</p>' +
+      '<h2 id="t-denied" class="text-xl font-bold text-slate-900 mt-1">' + (nb ? 'You need the full rate breakdown to see the backing report.' : 'You don\'t have access to this page.') + '</h2><p class="text-sm text-slate-600 mt-2 leading-relaxed">' + (nb ? 'The backing report shows charge and pay rates side by side, so it needs both the backing-report permission and the full rate breakdown. Ask your administrator if you need it.' : 'The backing report is open to Abstract’s finance and administrator roles. Ask your administrator if you need it.') + '</p>' +
+      '<div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center"><a href="abstract.money.invoicing-self-bill.html" class="inline-flex items-center justify-center gap-2 text-white rounded-lg px-4 py-2.5 text-sm font-semibold" style="background:linear-gradient(135deg,#1D4ED8,#5B2E91)">Go to Invoicing</a></div></div>';
+  }
+
+  function draw() {
+    if (!S6.six()) { restore(); denied(null); return; }
+    if (ui.state === 'denied' || ui.state === 'nobreakdown') { denied(ui.state); return; }
+    denied(null);
+    var b = report(); if (!b) return;
+    drawHeader(b); drawKpis(b); drawRates(b); drawRows(b); drawChart(b); drawStat(b); drawSummary(b); drawDonut(b); drawTrend(); drawQuick(b);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-s6-retry]'), function (x) { x.onclick = function () { S1.setState('default'); }; });
+  }
+  document.addEventListener('s1:state', function (e) { ui.state = e.detail.state; ui.page = 1; if (ui.state === 'period') ui.view = 'period'; setTimeout(draw, 0); });
+  document.addEventListener('s1:mode', function () { draw(); });
+  window.addEventListener('load', function () { setTimeout(draw, 50); });
+})();
 </script>
 <script src="slice1-kit.js"></script>
 </body>
