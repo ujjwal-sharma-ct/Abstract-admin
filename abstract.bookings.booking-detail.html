@@ -81,7 +81,7 @@ function draw(){
  document.getElementById('page-title').textContent=b.reference;
  // The look restored 2026-11-12 (Ujjwal Sharma's ruling): the original booking page's dark placement-terms card, KPI strip,
  // margin summary, booking progress, downstream controls and side panels, drawn from the slice 3 record. Later-slice
- // parts keep their place and are tagged data-s3-later (slice 4), data-s4-later (slice 5) or data-s5-later (slice 6+), never deleted.
+ // parts keep their place and are tagged data-s3-later (slice 4), data-s4-later (slice 5) or data-s7-later (slice 6+), never deleted.
  var keys=st!=='nokeys',s=b.status,live=['Completed','Cancelled'].indexOf(s)<0,act='',m=S1.mode();
  function later(n,h){var ok=n===3?(m==='s4'||m==='s5'||m==='full'):n===4?(m==='s5'||m==='full'):m==='full';return ok?h.replace(/^<(\w+)/,'<$1 data-s'+n+'-later'):'';}
  var FOC=' focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1';
