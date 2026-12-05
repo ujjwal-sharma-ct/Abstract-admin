@@ -389,3 +389,21 @@ source `scripts/slice6-proto.src.js` and its builder changed for all three porta
 
 Checked: every hub link at 1024 and 375 px with no page error, console error or failed request; slices 1–5's slice 5 hub
 links read as before.
+
+## 2026-12-05 — Slice 6 TSD review R5: the page fixes (re-read of R4's pass)
+
+From the slice 6 TSD review R5, the re-read of R4's fix pass (project-docs `review/slices/SLICE-6-TSD-REVIEW-R5-RECORD.md`,
+*Findings — the design pages* R5-P-1 to R5-P-9). Restyled, never redrawn: no card, chart or background removed.
+
+1. **Backing report (R5-P-2).** The *Worker gross pay* footer totals the column as drawn, Agency-sourced rows included (every
+   row shows its worker gross pay); the statutory footers still leave out the Agency-sourced rows, which draw a dash.
+2. **Runs (R5-P-3, R5-P-5, R5-P-6).** No screen says "in progress" (a forbidden term): the tile, the two banners, the Run
+   now note and the state-picker labels read "running" (the labels in `scripts/slice6-proto.src.js`, every portal's
+   `slice6-proto.js` rebuilt). The `running` state stages a manual run by Sarah Mitchell for the period to 4 Oct — the
+   schedule fires on Wednesdays only. A run's detail in its loading state is labelled "Loading the run".
+3. **Dates (R5-P-7).** `slice3-proto.js`'s date format prints *7 Oct 2026* in slice 6 mode (DN ruling 7); slices 1–5 keep
+   the two-digit day.
+4. **Not changed.** R5-P-4 (the credited state dated 14 Oct, after the sample's today): it stages the next credit note,
+   ACM-CN-00005, which the counter can only issue after today. R5-P-1 (the large self-bill state numbered above
+   TechForce's counter): the counter allows only six earlier numbers and the state needs 36 rows to page; it replaces the
+   seed's list, so no two rows share a number or period. Both recorded in the R5 changes file.

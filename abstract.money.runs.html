@@ -428,24 +428,24 @@ function runs() {
   if (state === 'running') { r = r.slice(); r.unshift(runningRun()); }
   return r;
 }
-function runningRun() { return { id: 'run-live', trigger: 'scheduled', requestedByName: null, runDate: S6.TODAY, periodEnd: null, clientScope: null, startedAt: S6.TODAY + 'T14:00:01', completedAt: null, outcome: 'running', deadlineAt: S6.TODAY + 'T15:00:01', overdueNotifiedAt: null,
+function runningRun() { return { id: 'run-live', trigger: 'manual', requestedByName: 'Sarah Mitchell', runDate: S6.TODAY, periodEnd: '2026-10-04',   // a manual run: the schedule fires on Wednesdays only (R5-P-5) clientScope: null, startedAt: S6.TODAY + 'T14:00:01', completedAt: null, outcome: 'running', deadlineAt: S6.TODAY + 'T15:00:01', overdueNotifiedAt: null,
   counts: { clients: 3, issued: 1, nothingDue: 0, nothingBillable: 0, skipped: 1, failed: 0, excludedWeeks: 2, selfBillsIssued: 0, selfBillsHeld: 0, notes: 0 },
   clients: [{ clientId: 'acme', clientName: 'Acme Logistics', outcome: 'issued', periodEnd: '2026-10-04', clientInvoiceIds: [], noteIds: [], excludedWeeks: 2, error: null }, { clientId: 'pennine', clientName: 'Pennine Distribution', outcome: 'skipped_not_active', periodEnd: null, clientInvoiceIds: [], noteIds: [], excludedWeeks: 0, error: null }], selfBills: [] }; }
 function inProgress() { return state === 'running' || state === 'runconflict'; }
 
 function actions() {
   var busy = inProgress();
-  return '<span class="inline-flex flex-col items-end gap-1"><button type="button" id="btn-run" class="' + C.pri + '" style="' + GRAD + '"' + (busy && state === 'running' ? ' disabled aria-describedby="run-why"' : '') + '><i class="fa-solid fa-play" aria-hidden="true"></i> Run now</button>' + (busy && state === 'running' ? '<span id="run-why" class="text-xs text-slate-500">Run now is available once the run in progress finishes.</span>' : '') + '</span>';
+  return '<span class="inline-flex flex-col items-end gap-1"><button type="button" id="btn-run" class="' + C.pri + '" style="' + GRAD + '"' + (busy && state === 'running' ? ' disabled aria-describedby="run-why"' : '') + '><i class="fa-solid fa-play" aria-hidden="true"></i> Run now</button>' + (busy && state === 'running' ? '<span id="run-why" class="text-xs text-slate-500">Run now is available once the running run finishes.</span>' : '') + '</span>';
 }
 
 function listView() {
   var all = runs(), size = 20, view = all.slice((pg - 1) * size, pg * size), nx = S6.nextRun(), held = nx.clients.reduce(function (t, c) { return t + c.heldWeeks.length; }, 0), fr = state === 'empty' ? [] : S6.failedRenders(), last = all[0];
   var h = '';
   if (notice) h += notice;
-  if (state === 'running') h += banner('blue', 'fa-spinner fa-spin', '<p class="font-semibold">A run is in progress</p><p class="mt-0.5">Started ' + S6.dateTime(all[0].startedAt) + '. If it has not finished by ' + S6.dateTime(all[0].deadlineAt) + ', Abstract’s invoicing staff are alerted.</p>');
+  if (state === 'running') h += banner('blue', 'fa-spinner fa-spin', '<p class="font-semibold">A run is running</p><p class="mt-0.5">Started ' + S6.dateTime(all[0].startedAt) + '. If it has not finished by ' + S6.dateTime(all[0].deadlineAt) + ', Abstract’s invoicing staff are alerted.</p>');
   h += '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">' +
     kpi('fa-calendar-day', ['bg-blue-50', 'text-blue-600', 'text-blue-600'], 'Next run', 'Wed 14 Oct, 14:00', 'every Wednesday') +
-    kpi('fa-play', ['bg-emerald-50', 'text-emerald-600'], 'Last run', last ? S6.date(last.runDate) : '—', last ? (last.outcome === 'running' ? 'in progress' : trig(last)) : 'none yet') +
+    kpi('fa-play', ['bg-emerald-50', 'text-emerald-600'], 'Last run', last ? S6.date(last.runDate) : '—', last ? (last.outcome === 'running' ? 'running' : trig(last))   /* never the forbidden In Progress (R5-P-3) */ : 'none yet') +
     kpi('fa-file-invoice-dollar', ['bg-purple-50', 'text-purple-600'], 'Invoices issued', String(all.reduce(function (t, r) { return t + r.counts.issued; }, 0)), 'by these runs') +
     kpi('fa-user-clock', ['bg-amber-50', 'text-amber-500', 'text-amber-600'], 'Held weeks', String(state === 'empty' ? 0 : held), 'for the next run') +
     kpi('fa-file-circle-exclamation', fr.length ? ['bg-red-50', 'text-red-500', 'text-red-600'] : ['bg-slate-100', 'text-slate-500'], 'Failed renders', String(fr.length), fr.length ? 'need rendering again' : 'none') + '</div>';
@@ -506,6 +506,7 @@ function detailView(r) {
 function draw() {
   var app = document.getElementById('run-app'), acts = document.getElementById('run-actions'), back = document.getElementById('back-link');
   document.getElementById('run-skel').innerHTML = ui.skelRows(5, 7);
+  var ld = document.querySelector('[data-s1-show="loading"]'); if (ld) ld.setAttribute('aria-label', RUN ? 'Loading the run' : 'Loading the runs');   // the run detail's own loading (R5-P-6)
   document.getElementById('run-err-t').textContent = RUN ? 'We couldn’t load this run' : 'We couldn’t load the invoice runs';   // a run's detail (/runs/:runId) answers its own error
   if (['loading', 'error', 'denied', 'notfound'].indexOf(state) >= 0) { app.innerHTML = ''; acts.innerHTML = ''; return; }
   var id = state === 'failedrun' ? 'run-0930' : RUN;
@@ -531,7 +532,7 @@ function openRun() {
   document.getElementById('f-run').onsubmit = function (e) {
     e.preventDefault(); S1.closeModal('m-run');
     var one = document.querySelector('input[name="scope"]:checked').value === 'one', cid = one ? document.getElementById('run-client').value : null;
-    if (inProgress()) { notice = banner('red', 'fa-circle-exclamation', '<p class="font-semibold">Run refused: a run is already in progress</p><p class="mt-0.5">The run that started at 14:00 must finish first. Try again once it has; its outcome appears in the list.</p>'); draw(); return; }
+    if (inProgress()) { notice = banner('red', 'fa-circle-exclamation', '<p class="font-semibold">Run refused: a run is already running</p><p class="mt-0.5">The run that started at 14:00 must finish first. Try again once it has; its outcome appears in the list.</p>'); draw(); return; }
     try { var r = S6.act.runNow({ clientId: cid }); fresh = r.id; notice = banner('green', 'fa-circle-check', '<p class="font-semibold">Run completed</p><p class="mt-0.5">' + r.counts.clients + (r.counts.clients === 1 ? ' client' : ' clients') + ' considered: ' + r.counts.issued + ' invoices issued, ' + r.counts.nothingDue + ' had nothing due' + (r.counts.skipped ? ', ' + r.counts.skipped + ' skipped (not active)' : '') + '. <a class="font-semibold underline" href="?id=' + esc(r.id) + '">Open the run</a></p>'); S1.toast('Run completed.', 'success'); }
     catch (x) { notice = banner('red', 'fa-circle-exclamation', '<p class="font-semibold">Run refused</p><p class="mt-0.5">' + esc(x.message) + '</p>'); }
     draw();

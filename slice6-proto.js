@@ -333,7 +333,7 @@
   window.S1_EXTRA_LABELS = Object.assign(window.S1_EXTRA_LABELS || {}, {
     rendering: 'PDF rendering', renderfailed: 'PDF render failed', notready: 'Send refused: PDF not ready (409)', send: 'Send: confirm', markpaid: 'Mark paid: confirm',
     dispute: 'Dispute: confirm', disputed: 'Already disputed', acknowledge: 'Acknowledge: confirm', notsent: 'Not sent yet', runnow: 'Run now: confirm',
-    runconflict: 'Run refused: a run in progress (409)', running: 'A run in progress', unmatched: 'Match: a self-bill missing', noagreement: 'No signed agreement on file',
+    runconflict: 'Run refused: a run already running (409)', running: 'A run running', unmatched: 'Match: a self-bill missing', noagreement: 'No signed agreement on file',
     branch: 'Viewed by a branch user', credited: 'Fully credited', exportready: 'Export ready', adjust: 'Adjust… dialog', adjustprice: 'Adjust…: a manual price asked',
     adjustnochange: 'Adjust…: no change (422)', moveseq: 'Next number: move up', moveseqlow: 'Next number: lower refused (422)', nopo: 'PO reference missing',
     prior: 'With prior-period lines', nobreakdown: 'Without the breakdown grant', period: 'Period view', notfound: 'Not found (404)', viewer: 'Without the invoice key',
